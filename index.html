@@ -159,40 +159,12 @@
             </div>
             <div>
               <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Mật khẩu</label>
-              <input id="login-password" type="password" required placeholder="Nhập mật khẩu (mặc định: 123)" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm" />
+              <input id="login-password" type="password" required placeholder="Nhập mật khẩu của bạn" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm" />
             </div>
             <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-sm transition shadow-xs">
               Đăng nhập vào hệ thống
             </button>
 
-            <!-- Quick Demo Accounts -->
-            <div class="pt-4 border-t border-slate-100 space-y-2.5">
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Đăng nhập nhanh theo vai trò</div>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" data-demo-user="giaovien" class="demo-login-btn text-left p-3 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-50 hover:border-amber-300 transition">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="text-xs font-bold text-slate-950">Cô Thu Hà</span>
-                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-200/70 text-amber-900">Giáo viên</span>
-                  </div>
-                  <div class="text-[11px] text-amber-800 mt-0.5">Quản trị Khối 1–5</div>
-                </button>
-                <button type="button" data-demo-user="minhanh4a" class="demo-login-btn text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="text-xs font-bold text-slate-900">Minh Anh</span>
-                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">Lớp 4</span>
-                  </div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">Học sinh • 2026–2027</div>
-                </button>
-                <button type="button" data-demo-user="giabao2b" class="demo-login-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition">
-                  <div class="text-xs font-bold text-slate-900">Gia Bảo</div>
-                  <div class="text-[11px] text-indigo-600 font-semibold">Học sinh Lớp 2</div>
-                </button>
-                <button type="button" data-demo-user="khanhlinh5a" class="demo-login-btn text-left p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 transition">
-                  <div class="text-xs font-bold text-slate-900">Khánh Linh</div>
-                  <div class="text-[11px] text-indigo-600 font-semibold">Học sinh Lớp 5</div>
-                </button>
-              </div>
-            </div>
           </form>
 
           <!-- REGISTER FORM -->
@@ -447,7 +419,7 @@
             <div class="lg:col-span-4 grid grid-cols-2 gap-3">
               <div class="rounded-2xl bg-white/[0.06] border border-white/[0.1] p-4 backdrop-blur-sm">
                 <div class="text-xs font-medium text-slate-400">Tổng số đề</div>
-                <div id="t-stat-exams" class="font-display text-3xl font-extrabold text-white mt-1.5 tabular-nums">15</div>
+                <div id="t-stat-exams" class="font-display text-3xl font-extrabold text-white mt-1.5 tabular-nums">0</div>
                 <div class="text-[11px] text-indigo-300 mt-1">Khối 1 – 5</div>
               </div>
               <div class="rounded-2xl bg-white/[0.06] border border-white/[0.1] p-4 backdrop-blur-sm">
@@ -463,6 +435,106 @@
           </div>
         </div>
 
+        <!-- Teacher Workspace Tabs -->
+        <div class="inline-flex p-1 rounded-2xl bg-slate-200/70 border border-slate-200/80 gap-1">
+          <button id="btn-t-tab-exams" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-950 shadow-xs transition flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
+            <span>Kho đề thi & Lượt thi</span>
+          </button>
+          <button id="btn-t-tab-analytics" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-950 transition flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i>
+            <span>Thống kê & Xếp hạng lớp</span>
+          </button>
+        </div>
+
+        <!-- TAB 2: GRADE ANALYTICS & STUDENT LEADERBOARD -->
+        <div id="teacher-panel-analytics" class="hidden space-y-5 fade-in">
+          <!-- Filter Bar -->
+          <div class="card-luxe rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-2">Lọc lớp</span>
+              <div id="analytics-grade-filters" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="analytics-subject-filter" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-indigo-500 outline-none text-xs font-semibold text-slate-700">
+                <option value="all">Tất cả môn học</option>
+                <option value="Toán học">Toán học</option>
+                <option value="Tiếng Việt">Tiếng Việt</option>
+                <option value="Tiếng Anh">Tiếng Anh</option>
+                <option value="Đạo đức">Đạo đức</option>
+                <option value="Tự nhiên & Xã hội">Tự nhiên & Xã hội</option>
+                <option value="Khoa học">Khoa học</option>
+                <option value="Lịch sử & Địa lí">Lịch sử & Địa lí</option>
+                <option value="Tin học">Tin học</option>
+                <option value="Công nghệ">Công nghệ</option>
+                <option value="Âm nhạc">Âm nhạc</option>
+                <option value="Mĩ thuật">Mĩ thuật</option>
+                <option value="Giáo dục thể chất">Giáo dục thể chất</option>
+                <option value="Hoạt động trải nghiệm">Hoạt động trải nghiệm</option>
+              </select>
+              <button id="btn-analytics-sync" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Đồng bộ Sheets</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="card-luxe rounded-2xl p-4">
+              <div class="text-xs font-medium text-slate-500">Điểm trung bình</div>
+              <div id="an-kpi-avg" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-950 mt-1 tabular-nums">—</div>
+              <div id="an-kpi-avg-sub" class="text-[11px] text-indigo-600 font-medium mt-1">Thang điểm 10</div>
+            </div>
+            <div class="card-luxe rounded-2xl p-4">
+              <div class="text-xs font-medium text-slate-500">Tổng lượt làm bài</div>
+              <div id="an-kpi-attempts" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-950 mt-1 tabular-nums">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">Theo bộ lọc hiện tại</div>
+            </div>
+            <div class="card-luxe rounded-2xl p-4">
+              <div class="text-xs font-medium text-slate-500">Học sinh tham gia</div>
+              <div id="an-kpi-students" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-950 mt-1 tabular-nums">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">Tài khoản đã nộp bài</div>
+            </div>
+            <div class="card-luxe rounded-2xl p-4">
+              <div class="text-xs font-medium text-slate-500">Tỷ lệ đạt Giỏi (≥ 8.0)</div>
+              <div id="an-kpi-good-rate" class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1 tabular-nums">—</div>
+              <div id="an-kpi-good-sub" class="text-[11px] text-emerald-700/80 font-medium mt-1">Mức Giỏi & Xuất sắc</div>
+            </div>
+          </div>
+
+          <!-- Grade-by-Grade Average Summary Table -->
+          <div class="card-luxe rounded-2xl p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-950 flex items-center gap-2">
+                  <i data-lucide="graduation-cap" class="w-4 h-4 text-indigo-600"></i>
+                  <span>Thống kê điểm trung bình theo từng Khối lớp (1 – 5)</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">So sánh nhanh chất lượng làm bài giữa các khối lớp và học sinh dẫn đầu mỗi khối.</p>
+              </div>
+            </div>
+            <div id="analytics-grade-summary" class="overflow-x-auto"></div>
+          </div>
+
+          <!-- Student Leaderboard Table -->
+          <div class="card-luxe rounded-2xl p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-950 flex items-center gap-2">
+                  <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
+                  <span>Bảng xếp hạng học sinh</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">Xếp hạng theo Điểm trung bình giảm dần (cùng điểm ưu tiên Điểm cao nhất và Thời gian làm bài nhanh hơn).</p>
+              </div>
+              <span id="analytics-rank-count" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">0 học sinh</span>
+            </div>
+            <div id="analytics-leaderboard-wrap" class="overflow-x-auto"></div>
+          </div>
+        </div>
+
+        <!-- TAB 1: EXAMS & RECENT RESULTS -->
+        <div id="teacher-panel-exams" class="space-y-6">
         <!-- Student Results Table (Teacher View) -->
         <div class="card-luxe rounded-2xl p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -473,12 +545,7 @@
               </h2>
               <p class="text-xs text-slate-500 mt-0.5">Tự động cập nhật mỗi khi học sinh nộp bài. Xuất file Excel gồm 2 trang: Chi tiết bài thi & Thống kê theo lớp.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <button id="btn-reset-bank" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition flex items-center gap-1.5">
-                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                <span>Khôi phục đề gốc</span>
-              </button>
-            </div>
+
           </div>
 
           <div id="teacher-results-wrap" class="overflow-x-auto"></div>
@@ -503,6 +570,7 @@
             <span id="teacher-exam-count" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full"></span>
           </div>
           <div id="teacher-exam-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
         </div>
       </section>
 
@@ -550,8 +618,16 @@
                 <option value="Toán học">Toán học</option>
                 <option value="Tiếng Việt">Tiếng Việt</option>
                 <option value="Tiếng Anh">Tiếng Anh</option>
+                <option value="Đạo đức">Đạo đức</option>
                 <option value="Tự nhiên & Xã hội">Tự nhiên & Xã hội</option>
                 <option value="Khoa học">Khoa học</option>
+                <option value="Lịch sử & Địa lí">Lịch sử & Địa lí</option>
+                <option value="Tin học">Tin học</option>
+                <option value="Công nghệ">Công nghệ</option>
+                <option value="Âm nhạc">Âm nhạc</option>
+                <option value="Mĩ thuật">Mĩ thuật</option>
+                <option value="Giáo dục thể chất">Giáo dục thể chất</option>
+                <option value="Hoạt động trải nghiệm">Hoạt động trải nghiệm</option>
               </select>
             </div>
             <div class="md:col-span-3">
@@ -986,11 +1062,19 @@ BẢNG ĐÁP ÁN
 
     /* ===== SUBJECT STYLING MAP ===== */
     const SUBJECT_STYLE = {
-      'Toán học': { accent: 'text-indigo-600 bg-indigo-50 border-indigo-100', dotColor: 'bg-indigo-500' },
+      'Toán học': { accent: 'text-indigo-700 bg-indigo-50 border-indigo-100', dotColor: 'bg-indigo-500' },
       'Tiếng Việt': { accent: 'text-amber-700 bg-amber-50 border-amber-100', dotColor: 'bg-amber-500' },
       'Tiếng Anh': { accent: 'text-violet-700 bg-violet-50 border-violet-100', dotColor: 'bg-violet-500' },
+      'Đạo đức': { accent: 'text-rose-700 bg-rose-50 border-rose-100', dotColor: 'bg-rose-500' },
       'Tự nhiên & Xã hội': { accent: 'text-emerald-700 bg-emerald-50 border-emerald-100', dotColor: 'bg-emerald-500' },
-      'Khoa học': { accent: 'text-emerald-700 bg-emerald-50 border-emerald-100', dotColor: 'bg-emerald-500' }
+      'Khoa học': { accent: 'text-teal-700 bg-teal-50 border-teal-100', dotColor: 'bg-teal-500' },
+      'Lịch sử & Địa lí': { accent: 'text-orange-700 bg-orange-50 border-orange-100', dotColor: 'bg-orange-500' },
+      'Tin học': { accent: 'text-sky-700 bg-sky-50 border-sky-100', dotColor: 'bg-sky-500' },
+      'Công nghệ': { accent: 'text-cyan-700 bg-cyan-50 border-cyan-100', dotColor: 'bg-cyan-500' },
+      'Âm nhạc': { accent: 'text-pink-700 bg-pink-50 border-pink-100', dotColor: 'bg-pink-500' },
+      'Mĩ thuật': { accent: 'text-fuchsia-700 bg-fuchsia-50 border-fuchsia-100', dotColor: 'bg-fuchsia-500' },
+      'Giáo dục thể chất': { accent: 'text-lime-700 bg-lime-50 border-lime-100', dotColor: 'bg-lime-500' },
+      'Hoạt động trải nghiệm': { accent: 'text-blue-700 bg-blue-50 border-blue-100', dotColor: 'bg-blue-500' }
     };
 
     function getSubjectStyle(subject) {
@@ -1013,175 +1097,37 @@ BẢNG ĐÁP ÁN
       1: [
         { subject: 'Toán học', topic: 'Cộng, trừ trong phạm vi 20 & 100', desc: 'Đọc viết số, so sánh số, đặt tính cộng trừ không nhớ và nhận diện hình phẳng.' },
         { subject: 'Tiếng Việt', topic: 'Âm vần, chính tả & Đọc hiểu ngắn', desc: 'Ghép vần đúng, phân biệt c/k, g/gh, ng/ngh và viết câu đơn giản.' },
-        { subject: 'Tự nhiên & Xã hội', topic: 'Gia đình, trường học & Cơ thể', desc: 'Nhận biết các giác quan, thói quen vệ sinh và an toàn giao thông cơ bản.' }
+        { subject: 'Đạo đức', topic: 'Yêu thương gia đình & Tự giác làm việc', desc: 'Lễ phép với ông bà cha mẹ, giữ gìn đồ dùng học tập và trung thực trong học tập.' },
+        { subject: 'Mĩ thuật', topic: 'Màu sắc cơ bản & Nét vẽ sáng tạo', desc: 'Nhận biết 3 màu cơ bản (đỏ, vàng, lam) và phối màu trang trí hình đơn giản.' }
       ],
       2: [
         { subject: 'Toán học', topic: 'Cộng trừ có nhớ & Bảng nhân 2, 5', desc: 'Tính nhẩm nhanh trong phạm vi 1000, xem đồng hồ và giải toán một bước.' },
         { subject: 'Tiếng Việt', topic: 'Từ chỉ sự vật, hoạt động & Dấu câu', desc: 'Phân loại từ ngữ cơ bản, mở rộng vốn từ và sử dụng dấu chấm, dấu hỏi.' },
-        { subject: 'Tự nhiên & Xã hội', topic: 'Môi trường sống của thực vật & động vật', desc: 'Tìm hiểu hệ tiêu hóa, hô hấp và ý thức giữ gìn vệ sinh môi trường.' }
+        { subject: 'Đạo đức', topic: 'Kính trọng thầy cô & Bảo quản đồ dùng', desc: 'Biết nhận lỗi và sửa lỗi, tôn trọng bạn bè và giữ gìn tài sản chung.' },
+        { subject: 'Âm nhạc', topic: 'Nhịp phách, 7 nốt nhạc & Nhạc cụ gõ', desc: 'Nhận biết cao độ các nốt Đồ–Rê–Mi–Fa–Son–La–Si và giữ nhịp phách khi hát.' }
       ],
       3: [
         { subject: 'Toán học', topic: 'Bảng nhân chia & Chu vi hình học', desc: 'Thứ tự thực hiện phép tính trong biểu thức, tính chu vi hình vuông và hình chữ nhật.' },
-        { subject: 'Tiếng Việt', topic: 'Biện pháp so sánh & Các kiểu câu', desc: 'Nhận diện hình ảnh so sánh, cấu trúc câu Ai làm gì, Ai thế nào và viết đoạn văn.' },
-        { subject: 'Tự nhiên & Xã hội', topic: 'Hệ Mặt Trời & Bảo vệ hệ sinh thái', desc: 'Cấu tạo cơ quan thực vật, phân loại động vật và phương hướng tự nhiên.' }
+        { subject: 'Tin học', topic: 'Làm quen máy tính & Gõ bàn phím 10 ngón', desc: 'Nhận biết các bộ phận máy tính, tư thế ngồi đúng và sử dụng chuột, bàn phím.' },
+        { subject: 'Công nghệ', topic: 'Tự nhiên – Công nghệ & An toàn điện', desc: 'Phân biệt đối tượng tự nhiên với sản phẩm công nghệ và sử dụng đèn học an toàn.' },
+        { subject: 'Giáo dục thể chất', topic: 'Tư thế vận động & Khởi động an toàn', desc: 'Thực hiện đúng động tác khởi động khớp, đội hình đội ngũ và giữ an toàn khi tập luyện.' }
       ],
       4: [
         { subject: 'Toán học', topic: 'Số tự nhiên lớp triệu, Phân số & Trung bình cộng', desc: 'Tính chất giao hoán, kết hợp, rút gọn quy đồng phân số và bài toán tổng – hiệu.' },
-        { subject: 'Tiếng Việt', topic: 'Danh từ, Động từ, Tính từ & Nhân hóa', desc: 'Nhận diện từ loại tiếng Việt, sử dụng biện pháp nhân hóa và luyện tập làm văn miêu tả.' },
+        { subject: 'Lịch sử & Địa lí', topic: 'Các vùng miền Việt Nam & Lịch sử dựng nước', desc: 'Đặc điểm tự nhiên vùng đồng bằng Bắc Bộ, Trung Bộ, Tây Nguyên và các nhân vật lịch sử.' },
+        { subject: 'Tin học', topic: 'Soạn thảo văn bản & Tìm kiếm an toàn', desc: 'Gõ tiếng Việt có dấu, chèn hình ảnh vào văn bản và bảo vệ thông tin cá nhân trên mạng.' },
         { subject: 'Tiếng Anh', topic: 'Từ vựng trường học & Mẫu câu giao tiếp', desc: 'Hỏi đáp tuổi, nghề nghiệp, sở thích và cấu trúc thì hiện tại đơn cơ bản.' }
       ],
       5: [
         { subject: 'Toán học', topic: 'Số thập phân, Tỉ số phần trăm & Hình học', desc: 'Các phép tính với số thập phân, tính tỉ số phần trăm, diện tích và thể tích hình khối.' },
-        { subject: 'Tiếng Việt', topic: 'Từ đồng nghĩa, Trái nghĩa & Câu ghép', desc: 'Phân biệt nghĩa gốc – nghĩa chuyển, liên kết câu bằng quan hệ từ và viết bài văn hoàn chỉnh.' },
-        { subject: 'Khoa học', topic: 'Vật chất, Năng lượng & Bảo vệ tài nguyên', desc: 'Sự biến đổi hóa học, các nguồn năng lượng sạch và chu trình phát triển của sinh vật.' }
+        { subject: 'Lịch sử & Địa lí', topic: 'Lãnh thổ Việt Nam & Lịch sử hiện đại', desc: 'Vị trí địa lí, biển đảo Việt Nam, các mốc lịch sử trọng đại và các nước láng giềng.' },
+        { subject: 'Công nghệ', topic: 'Thiết kế mô hình & Sử dụng điện thoại an toàn', desc: 'Lắp ghép mô hình kĩ thuật, sử dụng tủ lạnh và điện thoại đúng cách, tiết kiệm điện.' },
+        { subject: 'Hoạt động trải nghiệm', topic: 'Kĩ năng tự phục vụ & An toàn cuộc sống', desc: 'Quản lí thời gian học tập, làm việc nhóm và xử lí tình huống an toàn.' }
       ]
     };
 
-    /* ===== DEFAULT EXAM BANK (GRADES 1-5) ===== */
-    const DEFAULT_EXAMS = [
-      {
-        id: 'toan-1', grade: 1, subject: 'Toán học', title: 'Phép cộng, trừ phạm vi 20 & Hình học', durationMin: 10, difficulty: 'Cơ bản',
-        questions: [
-          { q: 'Kết quả của phép tính 8 + 5 là bao nhiêu?', options: ['12', '13', '14', '15'], answer: 1, explain: '8 + 2 = 10, cộng thêm 3 bằng 13.' },
-          { q: 'Kết quả của phép tính 16 − 7 là bao nhiêu?', options: ['9', '8', '10', '7'], answer: 0, explain: '16 − 6 = 10, trừ thêm 1 bằng 9.' },
-          { q: 'Số liền sau của số 19 là số nào?', options: ['18', '19', '20', '21'], answer: 2, explain: 'Số liền sau của 19 là 19 + 1 = 20.' },
-          { q: 'Lan có 6 bông hoa, mẹ cho thêm 8 bông hoa nữa. Lan có tất cả bao nhiêu bông hoa?', options: ['12 bông hoa', '14 bông hoa', '13 bông hoa', '15 bông hoa'], answer: 1, explain: '6 + 8 = 14 bông hoa.' },
-          { q: 'Hình nào sau đây có 3 cạnh?', options: ['Hình vuông', 'Hình tròn', 'Hình tam giác', 'Hình chữ nhật'], answer: 2, explain: 'Hình tam giác có 3 cạnh và 3 góc.' }
-        ]
-      },
-      {
-        id: 'tv-1', grade: 1, subject: 'Tiếng Việt', title: 'Chính tả c/k, g/gh & Ghép vần cơ bản', durationMin: 10, difficulty: 'Cơ bản',
-        questions: [
-          { q: 'Điền chữ cái đúng: "...ẻ vở ngay ngắn."', options: ['c', 'k', 'q', 'g'], answer: 1, explain: 'Trước nguyên âm e, ê, i ta dùng chữ "k": kẻ vở.' },
-          { q: 'Từ nào viết đúng chính tả?', options: ['Con gế', 'Cái ghế', 'Cái ghà', 'Con ghà'], answer: 1, explain: 'Trước chữ "ê" ta dùng "gh": cái ghế.' },
-          { q: 'Tiếng "hoa" gồm âm đầu và vần nào?', options: ['h và oa', 'h và ao', 'ho và a', 'h và o'], answer: 0, explain: 'Tiếng "hoa" gồm âm đầu "h" ghép với vần "oa".' },
-          { q: 'Từ nào chỉ tên một loài quả?', options: ['Cái bàn', 'Quả cam', 'Quyển sách', 'Bút chì'], answer: 1, explain: '"Quả cam" là tên một loài trái cây.' }
-        ]
-      },
-      {
-        id: 'tnxh-1', grade: 1, subject: 'Tự nhiên & Xã hội', title: 'Các giác quan & An toàn hằng ngày', durationMin: 8, difficulty: 'Cơ bản',
-        questions: [
-          { q: 'Bộ phận nào trên cơ thể giúp em nhìn thấy mọi vật xung quanh?', options: ['Tai', 'Mũi', 'Mắt', 'Miệng'], answer: 2, explain: 'Đôi mắt là cơ quan thị giác giúp chúng ta nhìn.' },
-          { q: 'Khi gặp đèn giao thông màu đỏ, người đi đường phải làm gì?', options: ['Đi nhanh qua đường', 'Dừng lại trước vạch kẻ', 'Chạy sang làn khác', 'Bấm còi liên tục'], answer: 1, explain: 'Đèn đỏ báo hiệu phải dừng lại để đảm bảo an toàn.' },
-          { q: 'Việc nào nên làm để giữ răng chắc khỏe?', options: ['Ăn nhiều kẹo trước khi ngủ', 'Đánh răng sáng và tối mỗi ngày', 'Không bao giờ đánh răng', 'Uống nước ngọt thay nước lọc'], answer: 1, explain: 'Chải răng đều đặn sáng và tối giúp phòng sâu răng.' },
-          { q: 'Ai là người dạy học cho em ở trường?', options: ['Bác sĩ', 'Thầy cô giáo', 'Phi công', 'Chú công nhân'], answer: 1, explain: 'Thầy cô giáo là người giảng dạy và hướng dẫn học sinh ở trường.' }
-        ]
-      },
-      {
-        id: 'toan-2', grade: 2, subject: 'Toán học', title: 'Cộng trừ có nhớ & Bảng nhân 2, 5', durationMin: 12, difficulty: 'Cơ bản',
-        questions: [
-          { q: 'Kết quả của phép tính 38 + 27 là:', options: ['55', '65', '64', '75'], answer: 1, explain: '8 + 7 = 15 viết 5 nhớ 1; 3 + 2 + 1 = 6. Kết quả là 65.' },
-          { q: 'Kết quả của phép tính 5 × 7 là:', options: ['30', '35', '40', '25'], answer: 1, explain: 'Theo bảng nhân 5: 5 × 7 = 35.' },
-          { q: 'Kết quả của phép tính 62 − 19 là:', options: ['43', '53', '47', '33'], answer: 0, explain: '12 − 9 = 3 nhớ 1; 6 − 2 = 4. Kết quả là 43.' },
-          { q: 'Mỗi hộp có 2 chiếc bánh. Hỏi 8 hộp như thế có bao nhiêu chiếc bánh?', options: ['10 chiếc', '14 chiếc', '16 chiếc', '18 chiếc'], answer: 2, explain: '2 × 8 = 16 chiếc bánh.' }
-        ]
-      },
-      {
-        id: 'tv-2', grade: 2, subject: 'Tiếng Việt', title: 'Từ chỉ sự vật, hoạt động & Chính tả', durationMin: 10, difficulty: 'Cơ bản',
-        questions: [
-          { q: 'Từ nào sau đây là từ chỉ sự vật?', options: ['Chạy nhảy', 'Quyển vở', 'Xinh đẹp', 'Học tập'], answer: 1, explain: '"Quyển vở" là tên một đồ vật nên là từ chỉ sự vật.' },
-          { q: 'Điền chữ cái thích hợp vào chỗ trống: "...on cá vàng bơi lội."', options: ['C', 'K', 'Q', 'G'], answer: 0, explain: 'Trước nguyên âm "o" ta viết chữ "c" thành "Con cá vàng".' },
-          { q: 'Từ nào trái nghĩa với từ "chăm chỉ"?', options: ['Cần cù', 'Ngoan ngoãn', 'Lười biếng', 'Nhanh nhẹn'], answer: 2, explain: 'Trái nghĩa với "chăm chỉ" là "lười biếng".' },
-          { q: 'Câu nào sau đây dùng đúng dấu chấm hỏi (?)?', options: ['Hôm nay trời rất đẹp?', 'Cậu đi học chưa?', 'Em rất thích môn Toán?', 'Con mèo đang ngủ?'], answer: 1, explain: '"Cậu đi học chưa?" là câu nghi vấn nên kết thúc bằng dấu chấm hỏi.' },
-          { q: 'Từ nào chỉ hoạt động của học sinh ở trường?', options: ['Bảng đen', 'Phấn trắng', 'Đọc sách', 'Ghế gỗ'], answer: 2, explain: '"Đọc sách" là từ chỉ hoạt động; các từ còn lại chỉ đồ vật.' }
-        ]
-      },
-      {
-        id: 'tnxh-2', grade: 2, subject: 'Tự nhiên & Xã hội', title: 'Cơ thể người & Môi trường sống', durationMin: 10, difficulty: 'Cơ bản',
-        questions: [
-          { q: 'Cơ quan nào giúp cơ thể hít thở không khí?', options: ['Cơ quan tiêu hóa', 'Cơ quan hô hấp', 'Cơ quan vận động', 'Cơ quan bài tiết'], answer: 1, explain: 'Cơ quan hô hấp (mũi, khí quản, phổi) thực hiện chức năng hít thở.' },
-          { q: 'Loài cây nào sau đây sống dưới nước?', options: ['Cây hoa sen', 'Cây phượng vĩ', 'Cây bàng', 'Cây xoài'], answer: 0, explain: 'Hoa sen là thực vật thủy sinh sống ở ao, hồ.' },
-          { q: 'Động vật nào sau đây sống trên cạn?', options: ['Cá voi', 'Con thỏ', 'Tôm hùm', 'Con mực'], answer: 1, explain: 'Con thỏ sống trên cạn; các loài còn lại sống dưới nước.' },
-          { q: 'Một năm có bao nhiêu mùa ở miền Bắc Việt Nam?', options: ['2 mùa', '3 mùa', '4 mùa', '5 mùa'], answer: 2, explain: 'Miền Bắc có 4 mùa rõ rệt: Xuân, Hạ, Thu, Đông.' }
-        ]
-      },
-      {
-        id: 'toan-3', grade: 3, subject: 'Toán học', title: 'Bảng nhân chia & Giải toán có lời văn', durationMin: 15, difficulty: 'Trung bình',
-        questions: [
-          { q: 'Kết quả của phép nhân 7 × 8 là:', options: ['54', '56', '63', '48'], answer: 1, explain: 'Theo bảng nhân 7: 7 × 8 = 56.' },
-          { q: 'Kết quả của phép chia 64 : 8 là:', options: ['6', '7', '8', '9'], answer: 2, explain: 'Vì 8 × 8 = 64 nên 64 : 8 = 8.' },
-          { q: 'Một hình vuông có cạnh dài 6 cm. Chu vi của hình vuông đó là bao nhiêu?', options: ['12 cm', '18 cm', '24 cm', '36 cm'], answer: 2, explain: 'Chu vi hình vuông = cạnh × 4 = 6 × 4 = 24 cm.' },
-          { q: 'Giá trị của biểu thức 25 + 5 × 4 là:', options: ['120', '45', '34', '40'], answer: 1, explain: 'Nhân chia trước, cộng trừ sau: 5 × 4 = 20; 25 + 20 = 45.' },
-          { q: 'Có 36 quả cam chia đều vào 4 túi. Hỏi mỗi túi có bao nhiêu quả cam?', options: ['8 quả cam', '9 quả cam', '10 quả cam', '7 quả cam'], answer: 1, explain: 'Mỗi túi có: 36 : 4 = 9 quả cam.' }
-        ]
-      },
-      {
-        id: 'tv-3', grade: 3, subject: 'Tiếng Việt', title: 'Biện pháp so sánh & Kiểu câu kể', durationMin: 12, difficulty: 'Trung bình',
-        questions: [
-          { q: 'Câu nào sau đây có sử dụng biện pháp so sánh?', options: ['Trời hôm nay nhiều mây.', 'Trẻ em như búp trên cành.', 'Em đang làm bài tập.', 'Gió thổi rất mát.'], answer: 1, explain: 'Từ "như" so sánh "trẻ em" với "búp trên cành".' },
-          { q: 'Bộ phận trả lời cho câu hỏi "Ở đâu?" trong câu "Chim hót líu lo trên cành cây." là:', options: ['Chim', 'hót líu lo', 'trên cành cây', 'líu lo'], answer: 2, explain: '"trên cành cây" chỉ địa điểm, trả lời cho câu hỏi Ở đâu.' },
-          { q: 'Từ nào viết đúng chính tả?', options: ['Sắp xếp', 'Xắp xếp', 'Sắp sếp', 'Xắp sếp'], answer: 0, explain: 'Cách viết đúng là "sắp xếp".' },
-          { q: 'Câu "Hoa phượng nở đỏ rực sân trường." thuộc kiểu câu nào?', options: ['Câu hỏi', 'Câu cảm', 'Câu kể', 'Câu khiến'], answer: 2, explain: 'Câu dùng để miêu tả sự việc và kết thúc bằng dấu chấm là câu kể.' }
-        ]
-      },
-      {
-        id: 'tnxh-3', grade: 3, subject: 'Tự nhiên & Xã hội', title: 'Thế giới tự nhiên & Bảo vệ môi trường', durationMin: 10, difficulty: 'Cơ bản',
-        questions: [
-          { q: 'Bộ phận nào của cây giúp hút nước và muối khoáng từ đất?', options: ['Lá cây', 'Rễ cây', 'Hoa', 'Quả'], answer: 1, explain: 'Rễ cây có chức năng hút nước và muối khoáng nuôi cây.' },
-          { q: 'Động vật nào sau đây sống dưới nước và thở bằng mang?', options: ['Cá chép', 'Chim sẻ', 'Con mèo', 'Con gà'], answer: 0, explain: 'Cá chép sống dưới nước và hô hấp bằng mang.' },
-          { q: 'Việc làm nào giúp bảo vệ môi trường xanh – sạch – đẹp?', options: ['Bẻ cành cây ở công viên', 'Bỏ rác đúng nơi quy định', 'Xả rác xuống sông', 'Đốt rác bừa bãi'], answer: 1, explain: 'Bỏ rác đúng nơi quy định giúp giữ vệ sinh và bảo vệ môi trường.' },
-          { q: 'Mặt Trời mọc ở hướng nào?', options: ['Hướng Tây', 'Hướng Nam', 'Hướng Bắc', 'Hướng Đông'], answer: 3, explain: 'Mặt Trời mọc ở hướng Đông và lặn ở hướng Tây.' },
-          { q: 'Để giữ gìn đôi mắt sáng khỏe khi học bài, em nên làm gì?', options: ['Đọc sách trong bóng tối', 'Xem điện thoại thật gần mắt', 'Ngồi học ở nơi đủ ánh sáng, giữ khoảng cách hợp lý', 'Nằm sấp khi viết bài'], answer: 2, explain: 'Ngồi học đúng tư thế và đủ ánh sáng giúp phòng ngừa tật khúc xạ.' }
-        ]
-      },
-      {
-        id: 'toan-4', grade: 4, subject: 'Toán học', title: 'Phân số, Trung bình cộng & Số tự nhiên', durationMin: 15, difficulty: 'Trung bình',
-        questions: [
-          { q: 'Trung bình cộng của ba số 12, 18 và 24 là bao nhiêu?', options: ['16', '18', '20', '19'], answer: 1, explain: '(12 + 18 + 24) : 3 = 54 : 3 = 18.' },
-          { q: 'Phân số nào bằng phân số 2/3?', options: ['4/9', '6/9', '4/5', '6/8'], answer: 1, explain: 'Nhân cả tử và mẫu của 2/3 với 3 ta được 6/9.' },
-          { q: 'Số nào sau đây chia hết cho cả 2 và 5?', options: ['125', '242', '350', '405'], answer: 2, explain: 'Số có chữ số tận cùng là 0 chia hết cho cả 2 và 5.' },
-          { q: 'Kết quả của phép tính 3/5 + 1/5 là:', options: ['4/10', '4/5', '3/5', '2/5'], answer: 1, explain: 'Cộng hai phân số cùng mẫu: (3 + 1)/5 = 4/5.' },
-          { q: 'Tổng của hai số là 50, hiệu của hai số là 10. Số lớn là:', options: ['20', '25', '30', '35'], answer: 2, explain: 'Số lớn = (Tổng + Hiệu) : 2 = (50 + 10) : 2 = 30.' }
-        ]
-      },
-      {
-        id: 'tv-4', grade: 4, subject: 'Tiếng Việt', title: 'Danh từ, Động từ, Tính từ & Nhân hóa', durationMin: 12, difficulty: 'Trung bình',
-        questions: [
-          { q: 'Từ nào sau đây là tính từ?', options: ['Bàn học', 'Chạy bộ', 'Rực rỡ', 'Học sinh'], answer: 2, explain: '"Rực rỡ" miêu tả đặc điểm màu sắc, là tính từ.' },
-          { q: 'Trong câu "Chị gió dạo chơi khắp khu vườn.", biện pháp nghệ thuật nào được sử dụng?', options: ['So sánh', 'Nhân hóa', 'Điệp ngữ', 'Nói quá'], answer: 1, explain: 'Gọi gió là "chị" và dùng hành động "dạo chơi" là nhân hóa.' },
-          { q: 'Từ nào là động từ trong câu "Em viết thư gửi bà ngoại."?', options: ['Em', 'viết', 'thư', 'bà ngoại'], answer: 1, explain: '"viết" chỉ hoạt động của con người nên là động từ.' },
-          { q: 'Thành ngữ nào nói về tinh thần đoàn kết?', options: ['Lá lành đùm lá rách', 'Chậm như rùa', 'Nước đổ đầu vịt', 'Đứng núi này trông núi nọ'], answer: 0, explain: '"Lá lành đùm lá rách" ca ngợi sự yêu thương, đùm bọc, đoàn kết.' }
-        ]
-      },
-      {
-        id: 'ta-4', grade: 4, subject: 'Tiếng Anh', title: 'Từ vựng trường học & Giao tiếp cơ bản', durationMin: 12, difficulty: 'Trung bình',
-        questions: [
-          { q: 'What is the English word for "quyển sách"?', options: ['Pen', 'Ruler', 'Book', 'Bag'], answer: 2, explain: '"Book" nghĩa là quyển sách.' },
-          { q: 'Choose the correct word: "How old ___ you?"', options: ['is', 'am', 'are', 'be'], answer: 2, explain: 'Chủ ngữ "you" đi với động từ to-be "are".' },
-          { q: 'Which animal can fly?', options: ['Fish', 'Bird', 'Dog', 'Turtle'], answer: 1, explain: '"Bird" (chim) là loài có thể bay.' },
-          { q: 'Complete the greeting: "Good ___!" (Chào buổi sáng)', options: ['morning', 'night', 'afternoon', 'evening'], answer: 0, explain: '"Good morning!" dùng để chào buổi sáng.' },
-          { q: '"My mother is a teacher." Câu này có nghĩa là gì?', options: ['Mẹ của mình là bác sĩ.', 'Bố của mình là giáo viên.', 'Mẹ của mình là giáo viên.', 'Chị của mình là học sinh.'], answer: 2, explain: '"My mother" là mẹ của mình, "teacher" là giáo viên.' }
-        ]
-      },
-      {
-        id: 'toan-5', grade: 5, subject: 'Toán học', title: 'Số thập phân, Tỉ số phần trăm & Diện tích', durationMin: 15, difficulty: 'Nâng cao',
-        questions: [
-          { q: 'Chữ số 5 trong số thập phân 12,354 có giá trị là bao nhiêu?', options: ['5', '5/10', '5/100', '5/1000'], answer: 2, explain: 'Chữ số 5 đứng ở hàng phần trăm nên có giá trị là 5/100.' },
-          { q: 'Kết quả của phép tính 3,5 + 2,75 là:', options: ['5,80', '6,25', '6,15', '5,25'], answer: 1, explain: 'Đặt tính thẳng dấu phẩy: 3,50 + 2,75 = 6,25.' },
-          { q: 'Một hình chữ nhật có chiều dài 12 m và chiều rộng 5 m. Diện tích là:', options: ['34 m²', '17 m²', '60 m²', '50 m²'], answer: 2, explain: 'Diện tích = chiều dài × chiều rộng = 12 × 5 = 60 m².' },
-          { q: 'Phân số 3/4 viết dưới dạng số thập phân là:', options: ['0,25', '0,5', '0,75', '0,34'], answer: 2, explain: 'Thực hiện phép chia 3 : 4 = 0,75.' },
-          { q: '25% của 80 là bao nhiêu?', options: ['15', '20', '25', '40'], answer: 1, explain: '80 × 25 : 100 = 20.' }
-        ]
-      },
-      {
-        id: 'tv-5', grade: 5, subject: 'Tiếng Việt', title: 'Từ đồng nghĩa, Trái nghĩa & Câu ghép', durationMin: 12, difficulty: 'Nâng cao',
-        questions: [
-          { q: 'Cặp từ nào sau đây là từ đồng nghĩa?', options: ['Siêng năng – Chăm chỉ', 'Cao lớn – Thấp bé', 'Sáng sủa – Tối tăm', 'Nhanh nhẹn – Chậm chạp'], answer: 0, explain: '"Siêng năng" và "chăm chỉ" đều chỉ sự cần cù, chịu khó.' },
-          { q: 'Cặp quan hệ từ "Vì ... nên ..." biểu thị mối quan hệ gì trong câu ghép?', options: ['Tương phản', 'Nguyên nhân – Kết quả', 'Điều kiện – Kết quả', 'Tăng tiến'], answer: 1, explain: '"Vì ... nên ..." nối hai vế câu chỉ nguyên nhân và kết quả.' },
-          { q: 'Từ "chân" trong cụm từ nào mang nghĩa gốc?', options: ['Chân bàn', 'Chân núi', 'Đau chân', 'Chân trời'], answer: 2, explain: '"Đau chân" chỉ bộ phận cơ thể người (nghĩa gốc).' },
-          { q: 'Câu nào sau đây là câu ghép?', options: ['Mùa xuân đã về trên quê hương em.', 'Trời mưa to nên đường rất trơn.', 'Những cánh đồng lúa chín vàng ươm.', 'Học sinh lớp 5 đang ôn thi.'], answer: 1, explain: 'Câu có 2 vế chủ – vị: "Trời mưa to" và "đường rất trơn" nối bằng "nên".' }
-        ]
-      },
-      {
-        id: 'kh-5', grade: 5, subject: 'Khoa học', title: 'Năng lượng, Vật chất & Bảo vệ môi trường', durationMin: 12, difficulty: 'Trung bình',
-        questions: [
-          { q: 'Nguồn năng lượng nào sau đây là năng lượng sạch, tái tạo được?', options: ['Than đá', 'Dầu mỏ', 'Năng lượng Mặt Trời', 'Khí đốt tự nhiên'], answer: 2, explain: 'Năng lượng Mặt Trời là nguồn năng lượng tái tạo, không gây ô nhiễm.' },
-          { q: 'Vật liệu nào sau đây dẫn điện tốt?', options: ['Nhựa', 'Gỗ khô', 'Đồng', 'Thủy tinh'], answer: 2, explain: 'Đồng là kim loại dẫn điện rất tốt, thường dùng làm lõi dây điện.' },
-          { q: 'Hiện tượng nào là sự biến đổi hóa học?', options: ['Nước lỏng đông thành đá', 'Đốt cháy tờ giấy thành tro', 'Cắt mảnh vải thành hai phần', 'Hòa tan muối vào nước'], answer: 1, explain: 'Đốt giấy tạo ra chất mới (tro, khói) nên là biến đổi hóa học.' },
-          { q: 'Để tiết kiệm điện năng trong gia đình, em nên làm gì?', options: ['Bật đèn cả ngày', 'Tắt các thiết bị điện khi không sử dụng', 'Mở tủ lạnh liên tục', 'Để ti vi chạy khi đã đi ngủ'], answer: 1, explain: 'Tắt thiết bị điện khi không dùng giúp tiết kiệm điện và an toàn.' }
-        ]
-      }
-    ];
+    /* ===== DEFAULT EXAM BANK (EMPTY FOR REAL SCHOOL USE) ===== */
+    const DEFAULT_EXAMS = [];
 
     function getDefaultAccounts(baseYear) {
       return [
@@ -1204,8 +1150,11 @@ BẢNG ĐÁP ÁN
       historyByUser: {},
       selectedSubject: 'all',
       searchQuery: '',
+      teacherTab: 'exams',
       teacherGradeFilter: 'all',
       teacherSearch: '',
+      analyticsGradeFilter: 'all',
+      analyticsSubjectFilter: 'all',
       editingExamId: null,
       draftQuestions: [],
       editingQuestionIdx: null,
@@ -1255,12 +1204,13 @@ BẢNG ĐÁP ÁN
         }
         if (!state.accounts.length) state.accounts = getDefaultAccounts(realYear);
 
-        const savedExams = localStorage.getItem('edutest_exams_v3');
+        const savedExams = localStorage.getItem('edutest_exams_v5');
         if (savedExams) {
           const arr = JSON.parse(savedExams);
-          if (Array.isArray(arr) && arr.length) state.exams = arr;
+          if (Array.isArray(arr)) state.exams = arr;
+        } else {
+          state.exams = [];
         }
-        if (!state.exams.length) state.exams = cloneExams(DEFAULT_EXAMS);
 
         const savedHist = localStorage.getItem('edutest_history_v2');
         if (savedHist) {
@@ -1283,7 +1233,7 @@ BẢNG ĐÁP ÁN
       try {
         localStorage.setItem('edutest_sys_year', String(state.systemYearStart));
         localStorage.setItem('edutest_accounts_v3', JSON.stringify(state.accounts));
-        localStorage.setItem('edutest_exams_v3', JSON.stringify(state.exams));
+        localStorage.setItem('edutest_exams_v5', JSON.stringify(state.exams));
         localStorage.setItem('edutest_history_v2', JSON.stringify(state.historyByUser));
         if (state.currentUser) localStorage.setItem('edutest_session_user', state.currentUser.username);
         else localStorage.removeItem('edutest_session_user');
@@ -1569,7 +1519,7 @@ function doPost(e) {
         if (Array.isArray(data.accounts) && data.accounts.length > 0) {
           state.accounts = data.accounts;
         }
-        if (Array.isArray(data.exams) && data.exams.length > 0) {
+        if (Array.isArray(data.exams)) {
           state.exams = data.exams;
         }
         if (Array.isArray(data.results)) {
@@ -2069,6 +2019,14 @@ function doPost(e) {
         document.getElementById('ed-grade').value = gradeMatch ? gradeMatch[1] : (state.teacherGradeFilter !== 'all' ? state.teacherGradeFilter : '4');
         if (/tiếng việt/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Tiếng Việt';
         else if (/tiếng anh|english/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Tiếng Anh';
+        else if (/đạo đức/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Đạo đức';
+        else if (/lịch sử|địa l[íý]|lsđl/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Lịch sử & Địa lí';
+        else if (/tin học/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Tin học';
+        else if (/công nghệ/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Công nghệ';
+        else if (/âm nhạc/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Âm nhạc';
+        else if (/m[ĩỹ] thuật/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Mĩ thuật';
+        else if (/thể chất|gdtc/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Giáo dục thể chất';
+        else if (/trải nghiệm|hđtn/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Hoạt động trải nghiệm';
         else if (/khoa học/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Khoa học';
         else if (/tự nhiên|tnxh/i.test(baseTitle)) document.getElementById('ed-subject').value = 'Tự nhiên & Xã hội';
         else document.getElementById('ed-subject').value = 'Toán học';
@@ -2449,7 +2407,267 @@ function doPost(e) {
         `;
       }).join('');
 
+      if (state.teacherTab === 'analytics') renderTeacherAnalytics();
       if (window.lucide) lucide.createIcons();
+    }
+
+    function setTeacherTab(tabName) {
+      state.teacherTab = tabName === 'analytics' ? 'analytics' : 'exams';
+      const isAnalytics = state.teacherTab === 'analytics';
+      const panelExams = document.getElementById('teacher-panel-exams');
+      const panelAnalytics = document.getElementById('teacher-panel-analytics');
+      const btnExams = document.getElementById('btn-t-tab-exams');
+      const btnAnalytics = document.getElementById('btn-t-tab-analytics');
+
+      if (panelExams) panelExams.classList.toggle('hidden', isAnalytics);
+      if (panelAnalytics) panelAnalytics.classList.toggle('hidden', !isAnalytics);
+
+      if (btnExams && btnAnalytics) {
+        btnExams.className = !isAnalytics
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-950 shadow-xs transition flex items-center gap-2'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-950 transition flex items-center gap-2';
+        btnAnalytics.className = isAnalytics
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-950 shadow-xs transition flex items-center gap-2'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-950 transition flex items-center gap-2';
+      }
+
+      if (isAnalytics) renderTeacherAnalytics();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function computeTeacherAnalytics(allResults, gradeFilter, subjectFilter) {
+      const subjectMatched = allResults.filter(r =>
+        subjectFilter === 'all' || String(r.subject) === String(subjectFilter)
+      );
+
+      // Grade-by-grade summary (Grades 1..5)
+      const gradeSummary = [1, 2, 3, 4, 5].map(g => {
+        const rows = subjectMatched.filter(r => Number(r.grade) === g);
+        if (!rows.length) {
+          return { grade: g, studentCount: 0, attemptCount: 0, avgScore: null, maxScore: null, topStudent: null };
+        }
+        const byUser = new Map();
+        rows.forEach(r => {
+          const key = r.username || r.studentName;
+          if (!byUser.has(key)) byUser.set(key, { name: r.studentName || key, sum: 0, count: 0, best: 0 });
+          const u = byUser.get(key);
+          u.sum += Number(r.score || 0);
+          u.count += 1;
+          u.best = Math.max(u.best, Number(r.score || 0));
+        });
+        let topStudent = null;
+        byUser.forEach(u => {
+          const avg = u.sum / u.count;
+          if (!topStudent || avg > topStudent.avg || (avg === topStudent.avg && u.best > topStudent.best)) {
+            topStudent = { name: u.name, avg: Number(avg.toFixed(2)), best: u.best };
+          }
+        });
+        const totalScore = rows.reduce((acc, r) => acc + Number(r.score || 0), 0);
+        const maxScore = Math.max(...rows.map(r => Number(r.score || 0)));
+        return {
+          grade: g,
+          studentCount: byUser.size,
+          attemptCount: rows.length,
+          avgScore: Number((totalScore / rows.length).toFixed(2)),
+          maxScore: Number(maxScore.toFixed(1)),
+          topStudent
+        };
+      });
+
+      // Filtered results for KPIs & Leaderboard
+      const filtered = subjectMatched.filter(r =>
+        gradeFilter === 'all' || String(r.grade) === String(gradeFilter)
+      );
+
+      const studentMap = new Map();
+      filtered.forEach(r => {
+        const key = `${r.username || r.studentName}__${r.grade}`;
+        if (!studentMap.has(key)) {
+          studentMap.set(key, {
+            username: r.username || '',
+            studentName: r.studentName || r.username || 'Học sinh',
+            grade: Number(r.grade || 0),
+            attempts: 0,
+            scoreSum: 0,
+            bestScore: 0,
+            elapsedSum: 0,
+            lastCompletedAt: r.completedAt || ''
+          });
+        }
+        const st = studentMap.get(key);
+        const sc = Number(r.score || 0);
+        st.attempts += 1;
+        st.scoreSum += sc;
+        st.bestScore = Math.max(st.bestScore, sc);
+        st.elapsedSum += Number(r.elapsedSec || 0);
+        if (!st.lastCompletedAt && r.completedAt) st.lastCompletedAt = r.completedAt;
+      });
+
+      const leaderboard = Array.from(studentMap.values())
+        .map(st => ({
+          ...st,
+          avgScore: Number((st.scoreSum / st.attempts).toFixed(2)),
+          bestScore: Number(st.bestScore.toFixed(1)),
+          avgElapsedSec: Math.round(st.elapsedSum / st.attempts)
+        }))
+        .sort((a, b) =>
+          (b.avgScore - a.avgScore) ||
+          (b.bestScore - a.bestScore) ||
+          (a.avgElapsedSec - b.avgElapsedSec) ||
+          a.studentName.localeCompare(b.studentName, 'vi')
+        );
+
+      const attemptCount = filtered.length;
+      const avgScore = attemptCount
+        ? Number((filtered.reduce((acc, r) => acc + Number(r.score || 0), 0) / attemptCount).toFixed(2))
+        : null;
+      const goodCount = filtered.filter(r => Number(r.score || 0) >= 8).length;
+      const goodRate = attemptCount ? Math.round((goodCount / attemptCount) * 100) : null;
+
+      return { gradeSummary, leaderboard, attemptCount, studentCount: leaderboard.length, avgScore, goodRate };
+    }
+
+    function renderTeacherAnalytics() {
+      const gradeFiltersEl = document.getElementById('analytics-grade-filters');
+      if (!gradeFiltersEl) return;
+
+      const grades = [
+        { id: 'all', label: 'Tất cả Khối 1–5' },
+        { id: '1', label: 'Lớp 1' },
+        { id: '2', label: 'Lớp 2' },
+        { id: '3', label: 'Lớp 3' },
+        { id: '4', label: 'Lớp 4' },
+        { id: '5', label: 'Lớp 5' }
+      ];
+      gradeFiltersEl.innerHTML = grades.map(g => {
+        const active = state.analyticsGradeFilter === g.id;
+        return `<button type="button" data-an-grade="${g.id}" class="an-grade-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+          active ? 'bg-slate-950 text-white shadow-xs' : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70'
+        }">${g.label}</button>`;
+      }).join('');
+
+      const subjSelect = document.getElementById('analytics-subject-filter');
+      if (subjSelect) subjSelect.value = state.analyticsSubjectFilter;
+
+      const allResults = getAllStudentResults();
+      const stats = computeTeacherAnalytics(allResults, state.analyticsGradeFilter, state.analyticsSubjectFilter);
+
+      // Update 4 KPI cards
+      document.getElementById('an-kpi-avg').textContent = stats.avgScore !== null ? `${stats.avgScore.toFixed(1)} / 10` : '—';
+      document.getElementById('an-kpi-attempts').textContent = String(stats.attemptCount);
+      document.getElementById('an-kpi-students').textContent = String(stats.studentCount);
+      document.getElementById('an-kpi-good-rate').textContent = stats.goodRate !== null ? `${stats.goodRate}%` : '—';
+      document.getElementById('analytics-rank-count').textContent = `${stats.studentCount} học sinh`;
+
+      // Render Grade-by-Grade Summary Table
+      const summaryWrap = document.getElementById('analytics-grade-summary');
+      summaryWrap.innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500">
+              <th class="py-2.5 pr-3 font-semibold">Khối lớp</th>
+              <th class="py-2.5 px-3 font-semibold text-center">HS đã thi</th>
+              <th class="py-2.5 px-3 font-semibold text-center">Tổng lượt thi</th>
+              <th class="py-2.5 px-3 font-semibold">Điểm trung bình</th>
+              <th class="py-2.5 px-3 font-semibold text-center">Điểm cao nhất</th>
+              <th class="py-2.5 pl-3 font-semibold">Học sinh dẫn đầu</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${stats.gradeSummary.map(row => {
+              const pct = row.avgScore !== null ? Math.min(100, Math.round((row.avgScore / 10) * 100)) : 0;
+              const barColor = row.avgScore === null ? 'bg-slate-200' : (row.avgScore >= 8 ? 'bg-emerald-500' : (row.avgScore >= 6.5 ? 'bg-indigo-500' : 'bg-amber-500'));
+              return `
+                <tr class="hover:bg-slate-50/70 transition">
+                  <td class="py-3 pr-3 font-bold text-slate-900">Lớp ${row.grade}</td>
+                  <td class="py-3 px-3 text-center tabular-nums text-slate-700">${row.studentCount}</td>
+                  <td class="py-3 px-3 text-center tabular-nums text-slate-700">${row.attemptCount}</td>
+                  <td class="py-3 px-3 min-w-[150px]">
+                    ${row.avgScore !== null ? `
+                      <div class="flex items-center gap-2.5">
+                        <span class="font-bold text-slate-950 tabular-nums w-9">${row.avgScore.toFixed(1)}</span>
+                        <div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <div class="h-full rounded-full ${barColor}" style="width:${pct}%"></div>
+                        </div>
+                      </div>
+                    ` : `<span class="text-slate-400">Chưa có dữ liệu</span>`}
+                  </td>
+                  <td class="py-3 px-3 text-center font-semibold tabular-nums ${row.maxScore !== null ? 'text-emerald-700' : 'text-slate-400'}">
+                    ${row.maxScore !== null ? `${row.maxScore.toFixed(1)}` : '—'}
+                  </td>
+                  <td class="py-3 pl-3">
+                    ${row.topStudent
+                      ? `<span class="font-semibold text-slate-900">${escapeHtml(row.topStudent.name)}</span> <span class="text-emerald-700 font-bold tabular-nums">(${row.topStudent.avg.toFixed(1)} đ)</span>`
+                      : `<span class="text-slate-400">—</span>`}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      // Render Student Leaderboard
+      const lbWrap = document.getElementById('analytics-leaderboard-wrap');
+      if (!stats.leaderboard.length) {
+        lbWrap.innerHTML = `<div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center text-xs sm:text-sm text-slate-500">Chưa có lượt làm bài nào cho lựa chọn này. Khi học sinh nộp bài, bảng xếp hạng sẽ tự động cập nhật.</div>`;
+        return;
+      }
+
+      lbWrap.innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500">
+              <th class="py-2.5 pr-3 font-semibold w-14 text-center">Hạng</th>
+              <th class="py-2.5 px-3 font-semibold">Học sinh</th>
+              <th class="py-2.5 px-3 font-semibold text-center">Lớp</th>
+              <th class="py-2.5 px-3 font-semibold text-center">Số bài thi</th>
+              <th class="py-2.5 px-3 font-semibold text-center">Điểm TB</th>
+              <th class="py-2.5 px-3 font-semibold text-center">Cao nhất</th>
+              <th class="py-2.5 px-3 font-semibold text-center">TG TB</th>
+              <th class="py-2.5 pl-3 font-semibold text-right">Xếp loại</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${stats.leaderboard.map((st, idx) => {
+              const rank = idx + 1;
+              const rankBadge = rank === 1
+                ? `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-xs">1</span>`
+                : rank === 2
+                  ? `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 text-slate-700 border border-slate-300 font-extrabold text-xs">2</span>`
+                  : rank === 3
+                    ? `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-orange-100 text-orange-800 border border-orange-300 font-extrabold text-xs">3</span>`
+                    : `<span class="font-bold text-slate-500 tabular-nums">${rank}</span>`;
+
+              const rating = st.avgScore >= 9
+                ? { label: 'Xuất sắc', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+                : st.avgScore >= 8
+                  ? { label: 'Giỏi', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
+                  : st.avgScore >= 6.5
+                    ? { label: 'Khá', cls: 'bg-sky-50 text-sky-700 border-sky-200' }
+                    : { label: 'Cần cố gắng', cls: 'bg-amber-50 text-amber-700 border-amber-200' };
+
+              return `
+                <tr class="hover:bg-slate-50/70 transition ${rank <= 3 ? 'bg-slate-50/40' : ''}">
+                  <td class="py-3 pr-3 text-center">${rankBadge}</td>
+                  <td class="py-3 px-3">
+                    <div class="font-bold text-slate-950">${escapeHtml(st.studentName)}</div>
+                    <div class="text-[11px] text-slate-400">@${escapeHtml(st.username)}</div>
+                  </td>
+                  <td class="py-3 px-3 text-center font-semibold text-slate-700">Lớp ${st.grade}</td>
+                  <td class="py-3 px-3 text-center tabular-nums text-slate-600">${st.attempts}</td>
+                  <td class="py-3 px-3 text-center font-extrabold text-slate-950 tabular-nums text-sm">${st.avgScore.toFixed(1)}</td>
+                  <td class="py-3 px-3 text-center font-semibold text-emerald-700 tabular-nums">${st.bestScore.toFixed(1)}</td>
+                  <td class="py-3 px-3 text-center tabular-nums text-slate-500">${formatTime(st.avgElapsedSec)}</td>
+                  <td class="py-3 pl-3 text-right">
+                    <span class="inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${rating.cls}">${rating.label}</span>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
     }
 
     /* ===== TEACHER EXAM EDITOR ===== */
@@ -2975,19 +3193,13 @@ function doPost(e) {
         const p = document.getElementById('login-password').value;
         const found = state.accounts.find(a => a.username.toLowerCase() === u && a.password === p);
         if (!found) {
-          showAuthError('Sai tên đăng nhập hoặc mật khẩu. Hãy thử các tài khoản trải nghiệm nhanh bên dưới.');
+          showAuthError('Sai tên đăng nhập hoặc mật khẩu. Vui lòng kiểm tra lại hoặc tạo tài khoản mới.');
           return;
         }
         showAuthError('');
         loginAs(found);
       });
 
-      document.querySelectorAll('.demo-login-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const found = state.accounts.find(a => a.username === btn.getAttribute('data-demo-user'));
-          if (found) loginAs(found);
-        });
-      });
 
       document.getElementById('form-register').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -3088,6 +3300,22 @@ function doPost(e) {
       });
 
       // Teacher Studio events
+      document.getElementById('btn-t-tab-exams').addEventListener('click', () => setTeacherTab('exams'));
+      document.getElementById('btn-t-tab-analytics').addEventListener('click', () => setTeacherTab('analytics'));
+      document.getElementById('analytics-grade-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.an-grade-btn');
+        if (!btn) return;
+        state.analyticsGradeFilter = btn.getAttribute('data-an-grade');
+        renderTeacherAnalytics();
+      });
+      document.getElementById('analytics-subject-filter').addEventListener('change', (e) => {
+        state.analyticsSubjectFilter = e.target.value;
+        renderTeacherAnalytics();
+      });
+      document.getElementById('btn-analytics-sync').addEventListener('click', async () => {
+        await syncFromGoogleSheets(false);
+        renderTeacherAnalytics();
+      });
       document.getElementById('btn-teacher-new-exam').addEventListener('click', () => openExamEditor(null));
       document.getElementById('input-import-doc').addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) {
@@ -3167,20 +3395,7 @@ function doPost(e) {
         }
       });
 
-      document.getElementById('btn-reset-bank').addEventListener('click', () => {
-        openConfirm({
-          title: 'Khôi phục kho đề mặc định?',
-          message: 'Thao tác này sẽ đặt lại toàn bộ danh sách đề thi về 15 đề mẫu ban đầu.',
-          okText: 'Khôi phục', okClass: 'bg-amber-600 hover:bg-amber-700',
-          onOk: () => {
-            state.exams = cloneExams(DEFAULT_EXAMS);
-            saveStorage();
-            sheetsPost({ action: 'saveExams', exams: state.exams });
-            renderTeacherDashboard();
-            showToast('Đã khôi phục kho đề mặc định.');
-          }
-        });
-      });
+
       document.getElementById('teacher-grade-filters').addEventListener('click', (e) => {
         const btn = e.target.closest('.t-grade-btn');
         if (!btn) return;
