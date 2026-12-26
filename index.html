@@ -260,10 +260,6 @@
                   <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                   <span>Chương trình Lớp 4 • Năm học 2026–2027</span>
                 </span>
-                <button id="btn-simulate-next-year" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/30 text-amber-200 text-xs font-semibold transition">
-                  <i data-lucide="fast-forward" class="w-3 h-3"></i>
-                  <span>Giả lập sang năm học mới</span>
-                </button>
               </div>
 
               <div class="space-y-2">
@@ -1289,7 +1285,7 @@ function doGet(e) {
       return jsonOut({ ok: true, message: 'MinhKhaiTest Google Sheets API connected' });
     }
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var accSheet = getOrCreateSheet(ss, 'Accounts', ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'className', 'updatedAt']);
+    var accSheet = getOrCreateSheet(ss, 'Accounts', ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'updatedAt', 'className']);
     var examSheet = getOrCreateSheet(ss, 'Exams', ['id', 'grade', 'subject', 'title', 'durationMin', 'difficulty', 'shuffleQuestions', 'shuffleOptions', 'questionsJson', 'updatedAt']);
     var resSheet = getOrCreateSheet(ss, 'Results', ['completedAt', 'studentName', 'username', 'grade', 'subject', 'title', 'score', 'correct', 'total', 'elapsedSec', 'examId']);
 
@@ -1350,7 +1346,7 @@ function doPost(e) {
     var payload = JSON.parse(e.postData.contents || '{}');
     var action = payload.action;
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var accHeaders = ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'className', 'updatedAt'];
+    var accHeaders = ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'updatedAt', 'className'];
     var examHeaders = ['id', 'grade', 'subject', 'title', 'durationMin', 'difficulty', 'shuffleQuestions', 'shuffleOptions', 'questionsJson', 'updatedAt'];
     var resHeaders = ['completedAt', 'studentName', 'username', 'grade', 'subject', 'title', 'score', 'correct', 'total', 'elapsedSec', 'examId'];
 
@@ -1369,7 +1365,7 @@ function doPost(e) {
           break;
         }
       }
-      var row = [a.username, a.password, a.fullName, a.role, a.enrolledGrade, a.enrolledYear, a.className || '', now];
+      var row = [a.username, String(a.password || ''), a.fullName, a.role, a.enrolledGrade, a.enrolledYear, now, a.className || ''];
       if (foundRow > 0) accSheet.getRange(foundRow, 1, 1, row.length).setValues([row]);
       else accSheet.appendRow(row);
       return jsonOut({ ok: true });
@@ -1408,7 +1404,7 @@ function doPost(e) {
         accSheet.getRange(1, 1, 1, accHeaders.length).setFontWeight('bold');
         if (payload.accounts.length > 0) {
           var aRows = payload.accounts.map(function(a) {
-            return [a.username, a.password, a.fullName, a.role, a.enrolledGrade, a.enrolledYear, a.className || '', now];
+            return [a.username, String(a.password || ''), a.fullName, a.role, a.enrolledGrade, a.enrolledYear, now, a.className || ''];
           });
           accSheet.getRange(2, 1, aRows.length, accHeaders.length).setValues(aRows);
         }
@@ -1505,7 +1501,43 @@ function doPost(e) {
         if (!data || !data.ok) throw new Error(data?.error || 'Invalid response');
 
         if (Array.isArray(data.accounts) && data.accounts.length > 0) {
-          state.accounts = data.accounts;
+          const localByUser = new Map(
+            state.accounts.map(a => [String(a.username || '').toLowerCase(), a])
+          );
+          state.accounts = data.accounts.map(remote => {
+            const key = String(remote.username || '').toLowerCase();
+            const local = localByUser.get(key);
+            const hasRemoteClassField = Object.prototype.hasOwnProperty.call(remote, 'className');
+            const remoteClass = normalizeClassName(remote.className || '');
+            let mergedClass = remoteClass;
+            let mergedGrade = Number(remote.enrolledGrade || 0);
+            let pendingSync = false;
+
+            if (local) {
+              const localClass = normalizeClassName(local.className || '');
+              if (!hasRemoteClassField) {
+                // Apps Script chưa cập nhật cột className: giữ nguyên phân lớp ở máy hiện tại
+                if (localClass) {
+                  mergedClass = localClass;
+                  if (local.enrolledGrade) mergedGrade = Number(local.enrolledGrade);
+                }
+                pendingSync = Boolean(local._classPendingSync);
+              } else if (local._classPendingSync && !remoteClass && localClass) {
+                // Thay đổi phân lớp cục bộ chưa kịp đồng bộ lên Sheets
+                mergedClass = localClass;
+                if (local.enrolledGrade) mergedGrade = Number(local.enrolledGrade);
+                pendingSync = true;
+              }
+            }
+
+            const merged = {
+              ...remote,
+              enrolledGrade: mergedGrade,
+              className: mergedClass
+            };
+            if (pendingSync) merged._classPendingSync = true;
+            return merged;
+          });
         }
         if (Array.isArray(data.exams)) {
           state.exams = data.exams;
@@ -2431,11 +2463,12 @@ function doPost(e) {
       if (window.lucide) lucide.createIcons();
     }
 
-    function assignStudentClass(username, rawClassName, silent = false) {
+    function assignStudentClass(username, rawClassName, silent = false, deferRemoteSync = false) {
       const acc = state.accounts.find(a => a.username === username && a.role !== 'teacher');
       if (!acc) return false;
       const clean = normalizeClassName(rawClassName);
       acc.className = clean;
+      acc._classPendingSync = true;
       const leadingGrade = clean.match(/^([1-5])/);
       if (leadingGrade) {
         const targetGrade = Number(leadingGrade[1]);
@@ -2443,7 +2476,14 @@ function doPost(e) {
         acc.enrolledGrade = Math.max(1, targetGrade - delta);
       }
       saveStorage();
-      sheetsPost({ action: 'upsertAccount', account: acc });
+      if (!deferRemoteSync) {
+        sheetsPost({ action: 'upsertAccount', account: acc }).then(ok => {
+          if (ok) {
+            delete acc._classPendingSync;
+            saveStorage();
+          }
+        });
+      }
       if (!silent) {
         showToast(clean ? `Đã phân ${acc.fullName} vào Lớp ${clean}!` : `Đã bỏ phân lớp của ${acc.fullName}.`);
       }
@@ -3414,7 +3454,6 @@ function doPost(e) {
       });
 
       // Student dashboard events
-      document.getElementById('btn-simulate-next-year').addEventListener('click', simulateNextAcademicYear);
       document.getElementById('btn-dismiss-promo').addEventListener('click', () => {
         document.getElementById('promotion-banner').classList.add('hidden');
       });
@@ -3507,10 +3546,21 @@ function doPost(e) {
           showToast('Hãy tick chọn ít nhất 1 học sinh để phân lớp hàng loạt.');
           return;
         }
-        checked.forEach(uname => assignStudentClass(uname, targetCls, true));
+        checked.forEach(uname => assignStudentClass(uname, targetCls, true, true));
         document.getElementById('input-bulk-class').value = '';
         renderTeacherClasses();
         showToast(targetCls ? `Đã phân ${checked.length} học sinh vào Lớp ${targetCls}!` : `Đã bỏ phân lớp của ${checked.length} học sinh.`);
+        (async () => {
+          for (const uname of checked) {
+            const acc = state.accounts.find(a => a.username === uname && a.role !== 'teacher');
+            if (!acc) continue;
+            const ok = await sheetsPost({ action: 'upsertAccount', account: acc });
+            if (ok) {
+              delete acc._classPendingSync;
+              saveStorage();
+            }
+          }
+        })();
       });
       document.getElementById('analytics-class-filter').addEventListener('change', (e) => {
         state.analyticsClassFilter = e.target.value;
