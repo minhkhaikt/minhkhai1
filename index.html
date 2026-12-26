@@ -1273,11 +1273,10 @@ BẢNG ĐÁP ÁN
           if (obj && typeof obj === 'object') state.historyByUser = obj;
         }
 
-        const savedSession = localStorage.getItem('edutest_session_user');
-        if (savedSession) {
-          const found = state.accounts.find(a => a.username === savedSession);
-          if (found) state.currentUser = found;
-        }
+        // Tự động đăng xuất sau khi thoát web: luôn xóa phiên đăng nhập cũ khi mở lại trang
+        localStorage.removeItem('edutest_session_user');
+        try { sessionStorage.removeItem('edutest_session_user'); } catch (e) {}
+        state.currentUser = null;
       } catch (e) {
         state.accounts = getDefaultAccounts(realYear);
         state.exams = cloneExams(DEFAULT_EXAMS);
@@ -1290,8 +1289,8 @@ BẢNG ĐÁP ÁN
         localStorage.setItem('edutest_accounts_v3', JSON.stringify(state.accounts));
         localStorage.setItem('edutest_exams_v5', JSON.stringify(state.exams));
         localStorage.setItem('edutest_history_v2', JSON.stringify(state.historyByUser));
-        if (state.currentUser) localStorage.setItem('edutest_session_user', state.currentUser.username);
-        else localStorage.removeItem('edutest_session_user');
+        // Không lưu phiên đăng nhập vào trình duyệt để tự động đăng xuất khi thoát web
+        localStorage.removeItem('edutest_session_user');
       } catch (e) {}
     }
 
@@ -3469,6 +3468,17 @@ function doPost(e) {
 
     /* ===== INITIALIZATION & EVENTS ===== */
     document.addEventListener('DOMContentLoaded', () => {
+      // Tự động đăng xuất khi đóng tab, đóng trình duyệt hoặc rời khỏi trang web
+      window.addEventListener('pagehide', () => {
+        stopTimer();
+        state.activeExam = null;
+        state.currentUser = null;
+        try {
+          localStorage.removeItem('edutest_session_user');
+          sessionStorage.removeItem('edutest_session_user');
+        } catch (e) {}
+      });
+
       loadStorage();
       updateSheetsStatusUI();
       if (getSheetsUrl()) {
