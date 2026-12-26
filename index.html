@@ -701,6 +701,25 @@
               </div>
             </label>
           </div>
+          <div class="pt-3 border-t border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-3 p-3.5 rounded-xl border border-amber-200/80 bg-amber-50/50">
+              <div class="flex-1">
+                <label for="ed-exam-password" class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-900 mb-1">
+                  <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-600"></i>
+                  <span>Mật khẩu bài thi (tùy chọn)</span>
+                </label>
+                <input id="ed-exam-password" type="text" maxlength="24" placeholder="Để trống nếu mở tự do (VD: 5A62026 hoặc 482915)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-100 outline-none text-sm font-mono" />
+                <p class="text-[11px] text-slate-500 mt-1">Nếu đặt mật khẩu, học sinh phải nhập đúng mật mã mới có thể mở đề làm bài.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 sm:mb-5">
+                <button id="btn-gen-exam-pass" type="button" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition inline-flex items-center gap-1.5">
+                  <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                  <span>Tạo mã ngẫu nhiên</span>
+                </button>
+                <button id="btn-clear-exam-pass" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition">Xóa mã</button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="card-luxe rounded-2xl p-6 space-y-4">
@@ -964,6 +983,10 @@ BẢNG ĐÁP ÁN
 
       <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-2 text-xs">
         <div class="flex justify-between">
+          <span class="text-slate-500">Họ và tên:</span>
+          <strong id="profile-fullname-text" class="text-slate-900"></strong>
+        </div>
+        <div class="flex justify-between">
           <span class="text-slate-500">Tài khoản:</span>
           <strong id="profile-username-text" class="text-slate-900"></strong>
         </div>
@@ -988,7 +1011,7 @@ BẢNG ĐÁP ÁN
       </div>
 
       <form id="profile-form" class="space-y-3">
-        <div>
+        <div id="profile-name-edit-wrap">
           <label for="input-student-name" class="block text-xs font-semibold text-slate-700 mb-1.5">Họ và tên hiển thị</label>
           <input id="input-student-name" type="text" required maxlength="40" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm" />
         </div>
@@ -996,8 +1019,43 @@ BẢNG ĐÁP ÁN
           <button id="btn-reset-year" type="button" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs transition">Đặt lại năm học gốc</button>
           <div class="flex gap-2 ml-auto">
             <button id="btn-cancel-profile" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs">Đóng</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-xs transition">Lưu tên</button>
+            <button id="btn-save-profile-name" type="submit" class="px-4 py-2 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-xs transition">Lưu tên</button>
           </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Exam Password Gate Modal (for Students) -->
+  <div id="modal-exam-password" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center shrink-0">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-950">Nhập mật khẩu bài thi</h3>
+            <p id="exam-pass-modal-sub" class="text-xs text-slate-500 line-clamp-1"></p>
+          </div>
+        </div>
+        <button id="btn-close-exam-pass" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="form-exam-password" class="space-y-3">
+        <div>
+          <label for="input-exam-pass-entry" class="block text-xs font-semibold text-slate-700 mb-1.5">Mật mã do thầy/cô cung cấp</label>
+          <input id="input-exam-pass-entry" type="text" autocomplete="off" placeholder="Nhập mật mã bài thi..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-mono tracking-wider" />
+          <p id="exam-pass-error" class="hidden text-xs font-medium text-rose-600 mt-1.5"></p>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="btn-cancel-exam-pass" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-xs transition inline-flex items-center gap-1.5">
+            <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+            <span>Mở đề thi</span>
+          </button>
         </div>
       </form>
     </div>
@@ -1286,7 +1344,7 @@ function doGet(e) {
     }
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var accSheet = getOrCreateSheet(ss, 'Accounts', ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'updatedAt', 'className']);
-    var examSheet = getOrCreateSheet(ss, 'Exams', ['id', 'grade', 'subject', 'title', 'durationMin', 'difficulty', 'shuffleQuestions', 'shuffleOptions', 'questionsJson', 'updatedAt']);
+    var examSheet = getOrCreateSheet(ss, 'Exams', ['id', 'grade', 'subject', 'title', 'durationMin', 'difficulty', 'shuffleQuestions', 'shuffleOptions', 'questionsJson', 'updatedAt', 'examPassword']);
     var resSheet = getOrCreateSheet(ss, 'Results', ['completedAt', 'studentName', 'username', 'grade', 'subject', 'title', 'score', 'correct', 'total', 'elapsedSec', 'examId']);
 
     var accounts = readSheetObjects(accSheet).map(function(r) {
@@ -1313,6 +1371,7 @@ function doGet(e) {
         difficulty: String(r.difficulty || 'Cơ bản'),
         shuffleQuestions: String(r.shuffleQuestions) !== 'false',
         shuffleOptions: String(r.shuffleOptions) !== 'false',
+        examPassword: String(r.examPassword || ''),
         questions: Array.isArray(qs) ? qs : []
       };
     }).filter(function(ex) { return ex.id && ex.questions.length > 0; });
@@ -1347,7 +1406,7 @@ function doPost(e) {
     var action = payload.action;
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var accHeaders = ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'updatedAt', 'className'];
-    var examHeaders = ['id', 'grade', 'subject', 'title', 'durationMin', 'difficulty', 'shuffleQuestions', 'shuffleOptions', 'questionsJson', 'updatedAt'];
+    var examHeaders = ['id', 'grade', 'subject', 'title', 'durationMin', 'difficulty', 'shuffleQuestions', 'shuffleOptions', 'questionsJson', 'updatedAt', 'examPassword'];
     var resHeaders = ['completedAt', 'studentName', 'username', 'grade', 'subject', 'title', 'score', 'correct', 'total', 'elapsedSec', 'examId'];
 
     var accSheet = getOrCreateSheet(ss, 'Accounts', accHeaders);
@@ -1380,7 +1439,7 @@ function doPost(e) {
           return [
             ex.id, ex.grade, ex.subject, ex.title, ex.durationMin, ex.difficulty,
             ex.shuffleQuestions !== false, ex.shuffleOptions !== false,
-            JSON.stringify(ex.questions || []), now
+            JSON.stringify(ex.questions || []), now, String(ex.examPassword || '')
           ];
         });
         examSheet.getRange(2, 1, rows.length, examHeaders.length).setValues(rows);
@@ -1540,7 +1599,15 @@ function doPost(e) {
           });
         }
         if (Array.isArray(data.exams)) {
-          state.exams = data.exams;
+          const localExamById = new Map(state.exams.map(ex => [ex.id, ex]));
+          state.exams = data.exams.map(remoteEx => {
+            const localEx = localExamById.get(remoteEx.id);
+            const hasRemotePass = Object.prototype.hasOwnProperty.call(remoteEx, 'examPassword');
+            const examPassword = hasRemotePass
+              ? String(remoteEx.examPassword || '').trim()
+              : String(localEx?.examPassword || '').trim();
+            return { ...remoteEx, examPassword };
+          });
         }
         if (Array.isArray(data.results)) {
           const grouped = {};
@@ -2059,6 +2126,7 @@ function doPost(e) {
         document.getElementById('ed-difficulty').value = 'Trung bình';
         document.getElementById('ed-shuffle-questions').checked = true;
         document.getElementById('ed-shuffle-options').checked = true;
+        document.getElementById('ed-exam-password').value = '';
         state.draftQuestions = parsedQuestions;
         renderEditorQuestions();
         showView('teacher-editor');
@@ -2289,7 +2357,10 @@ function doPost(e) {
                   <span class="w-1.5 h-1.5 rounded-full ${st.dotColor}"></span>
                   ${escapeHtml(exam.subject)}
                 </span>
-                <span class="text-xs font-semibold text-slate-400">Lớp ${exam.grade}</span>
+                <div class="flex items-center gap-1.5">
+                  ${exam.examPassword ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 text-amber-700 text-[11px] font-semibold"><i data-lucide="lock" class="w-3 h-3"></i> Cần mật mã</span>' : ''}
+                  <span class="text-xs font-semibold text-slate-400">Lớp ${exam.grade}</span>
+                </div>
               </div>
               <h3 class="text-base font-bold text-slate-950 leading-snug">${escapeHtml(exam.title)}</h3>
               <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
@@ -2301,8 +2372,7 @@ function doPost(e) {
               </div>
             </div>
             <button type="button" data-start-exam="${escapeHtml(exam.id)}" class="start-exam-btn w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
-              <span>Bắt đầu làm bài</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              ${exam.examPassword ? '<i data-lucide="lock" class="w-4 h-4"></i><span>Nhập mã làm bài</span>' : '<span>Bắt đầu làm bài</span><i data-lucide="arrow-right" class="w-4 h-4"></i>'}
             </button>
           </article>
         `;
@@ -2410,6 +2480,7 @@ function doPost(e) {
                           : (exam.shuffleQuestions !== false ? 'Trộn câu hỏi' : 'Xáo đáp án')
                       }</span>`
                     : ''}
+                  ${exam.examPassword ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 text-amber-800 text-[11px] font-bold font-mono" title="Mật khẩu học sinh cần nhập để làm bài"><i data-lucide="lock" class="w-3 h-3"></i> Mã: ${escapeHtml(exam.examPassword)}</span>` : ''}
                   <span class="font-semibold text-slate-700">${escapeHtml(exam.difficulty)}</span>
                 </div>
               </div>
@@ -2874,6 +2945,7 @@ function doPost(e) {
         document.getElementById('ed-difficulty').value = exam.difficulty;
         document.getElementById('ed-shuffle-questions').checked = exam.shuffleQuestions !== false;
         document.getElementById('ed-shuffle-options').checked = exam.shuffleOptions !== false;
+        document.getElementById('ed-exam-password').value = exam.examPassword || '';
         state.draftQuestions = cloneExams(exam.questions);
       } else {
         document.getElementById('editor-heading').textContent = 'Tạo đề thi mới';
@@ -2884,6 +2956,7 @@ function doPost(e) {
         document.getElementById('ed-difficulty').value = 'Cơ bản';
         document.getElementById('ed-shuffle-questions').checked = true;
         document.getElementById('ed-shuffle-options').checked = true;
+        document.getElementById('ed-exam-password').value = '';
         state.draftQuestions = [];
       }
       renderEditorQuestions();
@@ -2965,6 +3038,7 @@ function doPost(e) {
       const difficulty = document.getElementById('ed-difficulty').value;
       const shuffleQuestions = document.getElementById('ed-shuffle-questions').checked;
       const shuffleOptions = document.getElementById('ed-shuffle-options').checked;
+      const examPassword = document.getElementById('ed-exam-password').value.trim();
 
       if (!title) {
         showToast('Vui lòng nhập tên đề thi trước khi lưu.');
@@ -2981,7 +3055,7 @@ function doPost(e) {
         if (idx !== -1) {
           state.exams[idx] = {
             ...state.exams[idx],
-            title, grade, subject, durationMin, difficulty, shuffleQuestions, shuffleOptions,
+            title, grade, subject, durationMin, difficulty, shuffleQuestions, shuffleOptions, examPassword,
             questions: state.draftQuestions.map(({ q, options, answer, explain }) => ({ q, options: [...options], answer, explain: explain || '' }))
           };
         }
@@ -2989,7 +3063,7 @@ function doPost(e) {
       } else {
         state.exams.unshift({
           id: `exam-${Date.now()}`,
-          grade, subject, title, durationMin, difficulty, shuffleQuestions, shuffleOptions,
+          grade, subject, title, durationMin, difficulty, shuffleQuestions, shuffleOptions, examPassword,
           questions: state.draftQuestions.map(({ q, options, answer, explain }) => ({ q, options: [...options], answer, explain: explain || '' }))
         });
         showToast(`Đã tạo đề thi mới cho Lớp ${grade}!`);
@@ -3081,6 +3155,39 @@ function doPost(e) {
         shuffleOptions: shouldShuffleOpt,
         questions: sessionQuestions
       };
+    }
+
+    let pendingLockedExamId = null;
+
+    function openExamPasswordModal(exam) {
+      pendingLockedExamId = exam.id;
+      const modal = document.getElementById('modal-exam-password');
+      document.getElementById('exam-pass-modal-sub').textContent = `${exam.title} (${exam.subject} • ${exam.durationMin} phút)`;
+      const input = document.getElementById('input-exam-pass-entry');
+      const errEl = document.getElementById('exam-pass-error');
+      input.value = '';
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
+      modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => input.focus(), 40);
+    }
+
+    function closeExamPasswordModal() {
+      pendingLockedExamId = null;
+      document.getElementById('modal-exam-password').classList.add('hidden');
+    }
+
+    function requestStartExam(examId) {
+      const sourceExam = state.exams.find(e => e.id === examId);
+      if (!sourceExam) return;
+      const isTeacher = state.currentUser && state.currentUser.role === 'teacher';
+      const requiredPass = String(sourceExam.examPassword || '').trim();
+      if (!isTeacher && requiredPass) {
+        openExamPasswordModal(sourceExam);
+        return;
+      }
+      startExam(examId);
     }
 
     function startExam(examId) {
@@ -3486,7 +3593,7 @@ function doPost(e) {
       });
       document.getElementById('exam-grid').addEventListener('click', (e) => {
         const btn = e.target.closest('.start-exam-btn');
-        if (btn) startExam(btn.getAttribute('data-start-exam'));
+        if (btn) requestStartExam(btn.getAttribute('data-start-exam'));
       });
 
       // Teacher Studio events
@@ -3696,10 +3803,13 @@ function doPost(e) {
         const u = state.currentUser;
         if (!u) return;
         const isTeacher = u.role === 'teacher';
+        document.getElementById('profile-fullname-text').textContent = u.fullName;
         document.getElementById('profile-username-text').textContent = `@${u.username}`;
         document.getElementById('profile-role-text').textContent = isTeacher ? 'Giáo viên' : 'Học sinh';
         document.getElementById('profile-student-meta').classList.toggle('hidden', isTeacher);
         document.getElementById('btn-reset-year').classList.toggle('hidden', isTeacher);
+        document.getElementById('profile-name-edit-wrap').classList.toggle('hidden', !isTeacher);
+        document.getElementById('btn-save-profile-name').classList.toggle('hidden', !isTeacher);
         if (!isTeacher) {
           document.getElementById('profile-enrolled-text').textContent = `Lớp ${u.enrolledGrade} (${formatAcademicYear(u.enrolledYear)})`;
           document.getElementById('profile-sysyear-text').textContent = formatAcademicYear(state.systemYearStart);
@@ -3710,15 +3820,50 @@ function doPost(e) {
       });
       document.getElementById('btn-close-profile').addEventListener('click', closeProfile);
       document.getElementById('btn-cancel-profile').addEventListener('click', closeProfile);
+
+      // Exam Password Generator & Gate Modal events
+      document.getElementById('btn-gen-exam-pass').addEventListener('click', () => {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        document.getElementById('ed-exam-password').value = code;
+        showToast(`Đã tạo mật mã bài thi: ${code}`);
+      });
+      document.getElementById('btn-clear-exam-pass').addEventListener('click', () => {
+        document.getElementById('ed-exam-password').value = '';
+      });
+      document.getElementById('btn-close-exam-pass').addEventListener('click', closeExamPasswordModal);
+      document.getElementById('btn-cancel-exam-pass').addEventListener('click', closeExamPasswordModal);
+      document.getElementById('form-exam-password').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!pendingLockedExamId) return;
+        const exam = state.exams.find(x => x.id === pendingLockedExamId);
+        if (!exam) { closeExamPasswordModal(); return; }
+        const entered = document.getElementById('input-exam-pass-entry').value.trim();
+        const expected = String(exam.examPassword || '').trim();
+        const errEl = document.getElementById('exam-pass-error');
+        if (!entered || entered.toLowerCase() !== expected.toLowerCase()) {
+          errEl.textContent = 'Mật mã chưa đúng. Hãy kiểm tra lại hoặc hỏi thầy/cô nhé!';
+          errEl.classList.remove('hidden');
+          const inp = document.getElementById('input-exam-pass-entry');
+          inp.focus();
+          inp.select();
+          return;
+        }
+        const targetId = exam.id;
+        closeExamPasswordModal();
+        startExam(targetId);
+      });
       document.getElementById('profile-form').addEventListener('submit', (e) => {
         e.preventDefault();
-        if (!state.currentUser) return;
+        if (!state.currentUser || state.currentUser.role !== 'teacher') {
+          closeProfile();
+          return;
+        }
         const newName = document.getElementById('input-student-name').value.trim();
         if (newName) {
           state.currentUser.fullName = newName;
           saveStorage();
-          if (state.currentUser.role === 'teacher') renderTeacherDashboard();
-          else renderStudentDashboard();
+          sheetsPost({ action: 'upsertAccount', account: state.currentUser });
+          renderTeacherDashboard();
         }
         closeProfile();
       });
@@ -3781,7 +3926,7 @@ function doPost(e) {
 
       // Result controls
       document.getElementById('btn-retry-exam').addEventListener('click', () => {
-        if (state.activeExam) startExam(state.activeExam.id);
+        if (state.activeExam) requestStartExam(state.activeExam.id);
       });
       document.getElementById('btn-result-export-excel').addEventListener('click', () => {
         if (!state.lastSubmission) return;
