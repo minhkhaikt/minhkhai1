@@ -666,12 +666,20 @@
               <input id="ed-duration" type="number" min="1" max="120" value="15" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
             </div>
             <div class="md:col-span-3">
-              <label for="ed-difficulty" class="block text-xs font-semibold text-slate-700 mb-1.5">Mức độ</label>
-              <select id="ed-difficulty" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm bg-white">
-                <option value="Cơ bản">Cơ bản</option>
-                <option value="Trung bình">Trung bình</option>
-                <option value="Nâng cao">Nâng cao</option>
+              <label for="ed-exam-type" class="block text-xs font-semibold text-slate-700 mb-1.5">Phân loại bài</label>
+              <select id="ed-exam-type" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm bg-white font-semibold text-slate-800">
+                <option value="Đề kiểm tra">Đề kiểm tra</option>
+                <option value="Đề cương ôn tập">Đề cương ôn tập</option>
+                <option value="Bài tập">Bài tập</option>
               </select>
+            </div>
+            <div class="md:col-span-3">
+              <label for="ed-start-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Mở đề (Ngày &amp; Giờ)</label>
+              <input id="ed-start-date" type="datetime-local" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-xs sm:text-sm bg-white" />
+            </div>
+            <div class="md:col-span-3">
+              <label for="ed-end-date" class="block text-xs font-semibold text-slate-700 mb-1.5">Hết hạn khóa (Ngày &amp; Giờ)</label>
+              <input id="ed-end-date" type="datetime-local" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-xs sm:text-sm bg-white" />
             </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-slate-100">
@@ -1288,6 +1296,131 @@ BẢNG ĐÁP ÁN
       return cls ? `Lớp ${cls}` : `Lớp ${getDisplayGrade(user)}`;
     }
 
+    const EXAM_TYPES = ['Đề kiểm tra', 'Đề cương ôn tập', 'Bài tập'];
+
+    function inferExamTypeFromTitle(title) {
+      const t = String(title || '').toLowerCase();
+      if (/đề\s*cương|ôn\s*tập/i.test(t)) return 'Đề cương ôn tập';
+      if (/bài\s*tập|luyện\s*tập|phiếu\s*bài/i.test(t)) return 'Bài tập';
+      return 'Đề kiểm tra';
+    }
+
+    function normalizeIsoDate(val) {
+      const s = String(val || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)) return s;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      return '';
+    }
+
+    function getTodayIsoDate() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${day}T${hh}:${mm}`;
+    }
+
+    function parseScheduleBoundaryMs(isoVal, isEnd) {
+      const clean = normalizeIsoDate(isoVal);
+      if (!clean) return null;
+      const full = clean.includes('T') ? `${clean}:00` : `${clean}T${isEnd ? '23:59:59' : '00:00:00'}`;
+      const ts = new Date(full).getTime();
+      return Number.isNaN(ts) ? null : ts;
+    }
+
+    function formatDateVN(isoVal) {
+      const clean = normalizeIsoDate(isoVal);
+      if (!clean) return '';
+      if (clean.includes('T')) {
+        const [datePart, timePart] = clean.split('T');
+        const [y, m, d] = datePart.split('-');
+        return `${timePart} ${d}/${m}/${y}`;
+      }
+      const [y, m, d] = clean.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function unpackExamMeta(exam) {
+      const rawDiff = String(exam?.difficulty || '').trim();
+      let examType = String(exam?.examType || '').trim();
+      let startDate = normalizeIsoDate(exam?.startDate);
+      let endDate = normalizeIsoDate(exam?.endDate);
+
+      if (rawDiff.includes('|')) {
+        const parts = rawDiff.split('|').map(x => x.trim());
+        if (EXAM_TYPES.includes(parts[0]) && !examType) examType = parts[0];
+        if (!startDate && parts[1]) startDate = normalizeIsoDate(parts[1]);
+        if (!endDate && parts[2]) endDate = normalizeIsoDate(parts[2]);
+      } else if (rawDiff.includes('•')) {
+        const parts = rawDiff.split('•').map(x => x.trim());
+        if (EXAM_TYPES.includes(parts[0]) && !examType) examType = parts[0];
+      } else if (EXAM_TYPES.includes(rawDiff) && !examType) {
+        examType = rawDiff;
+      }
+
+      if (!EXAM_TYPES.includes(examType)) {
+        examType = inferExamTypeFromTitle(exam?.title);
+      }
+      return { examType, startDate, endDate };
+    }
+
+    function getExamScheduleInfo(exam) {
+      const { startDate, endDate } = unpackExamMeta(exam);
+      const nowMs = Date.now();
+      const startMs = parseScheduleBoundaryMs(startDate, false);
+      const endMs = parseScheduleBoundaryMs(endDate, true);
+      let status = 'open';
+      if (startMs !== null && nowMs < startMs) status = 'upcoming';
+      else if (endMs !== null && nowMs > endMs) status = 'expired';
+
+      let label = 'Không giới hạn thời gian';
+      if (startDate && endDate) {
+        const sDay = startDate.slice(0, 10);
+        const eDay = endDate.slice(0, 10);
+        if (sDay === eDay && startDate.includes('T') && endDate.includes('T')) {
+          const [y, m, d] = sDay.split('-');
+          label = `${startDate.slice(11, 16)}–${endDate.slice(11, 16)} • ${d}/${m}/${y}`;
+        } else {
+          label = `${formatDateVN(startDate)} → ${formatDateVN(endDate)}`;
+        }
+      } else if (startDate) {
+        label = `Mở từ ${formatDateVN(startDate)}`;
+      } else if (endDate) {
+        label = `Khóa lúc ${formatDateVN(endDate)}`;
+      }
+
+      return { startDate, endDate, startMs, endMs, status, label };
+    }
+
+    function packExamsForSheets(exams) {
+      return (exams || []).map(ex => {
+        const meta = unpackExamMeta(ex);
+        const packedMeta = (meta.startDate || meta.endDate)
+          ? `${meta.examType} | ${meta.startDate || ''} | ${meta.endDate || ''}`
+          : meta.examType;
+        return {
+          ...ex,
+          examType: meta.examType,
+          startDate: meta.startDate,
+          endDate: meta.endDate,
+          difficulty: packedMeta
+        };
+      });
+    }
+
+    function getExamTypeBadgeHtml(exam) {
+      const { examType } = unpackExamMeta(exam);
+      if (examType === 'Đề cương ôn tập') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/90 text-amber-800 text-[11px] font-bold">Đề cương ôn tập</span>`;
+      }
+      if (examType === 'Bài tập') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/90 text-emerald-700 text-[11px] font-bold">Bài tập</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200/90 text-rose-700 text-[11px] font-bold">Đề kiểm tra</span>`;
+    }
+
     function cloneExams(list) {
       return JSON.parse(JSON.stringify(list));
     }
@@ -1585,18 +1718,26 @@ function doPost(e) {
     async function sheetsPost(payload) {
       const url = getSheetsUrl();
       if (!url) return false;
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload),
-          keepalive: true
-        });
-        const data = await res.json();
-        return Boolean(data && data.ok);
-      } catch (err) {
-        return false;
+      const bodyStr = JSON.stringify(payload);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: bodyStr
+          });
+          const text = await res.text();
+          let data = null;
+          try { data = JSON.parse(text); } catch (_) {}
+          if (data && data.ok) return true;
+          if (res.ok && !data && text.includes('"ok":true')) return true;
+        } catch (err) {
+          console.warn('sheetsPost attempt failed:', attempt + 1, err);
+        }
+        if (attempt === 0) await new Promise(r => setTimeout(r, 800));
       }
+      return false;
     }
 
     async function syncFromGoogleSheets(silent = false) {
@@ -1654,7 +1795,8 @@ function doPost(e) {
             const examPassword = hasRemotePass
               ? String(remoteEx.examPassword || '').trim()
               : String(localEx?.examPassword || '').trim();
-            return { ...remoteEx, examPassword };
+            const meta = unpackExamMeta(remoteEx);
+            return { ...remoteEx, examType: meta.examType, startDate: meta.startDate, endDate: meta.endDate, examPassword };
           });
         }
         if (Array.isArray(data.results)) {
@@ -1694,7 +1836,7 @@ function doPost(e) {
       const ok = await sheetsPost({
         action: 'pushAll',
         accounts: state.accounts,
-        exams: state.exams,
+        exams: packExamsForSheets(state.exams),
         results: allResults
       });
       if (ok) {
@@ -2176,7 +2318,9 @@ function doPost(e) {
         else document.getElementById('ed-subject').value = 'Toán học';
 
         document.getElementById('ed-duration').value = Math.max(10, parsedQuestions.length * 2);
-        document.getElementById('ed-difficulty').value = 'Trung bình';
+        document.getElementById('ed-exam-type').value = inferExamTypeFromTitle(baseTitle);
+        document.getElementById('ed-start-date').value = getTodayIsoDate();
+        document.getElementById('ed-end-date').value = '';
         document.getElementById('ed-shuffle-questions').checked = true;
         document.getElementById('ed-shuffle-options').checked = true;
         document.getElementById('ed-exam-password').value = '';
@@ -2396,31 +2540,46 @@ function doPost(e) {
 
       grid.innerHTML = filtered.map(exam => {
         const st = getSubjectStyle(exam.subject);
+        const sched = getExamScheduleInfo(exam);
+        const isLockedByDate = sched.status !== 'open';
+        const schedBadgeCls = sched.status === 'expired'
+          ? 'text-rose-600 font-semibold'
+          : (sched.status === 'upcoming' ? 'text-amber-700 font-semibold' : 'text-slate-600 font-medium');
+        const btnHtml = sched.status === 'upcoming'
+          ? `<button type="button" disabled class="w-full py-2.5 px-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-sm cursor-not-allowed flex items-center justify-center gap-2"><i data-lucide="calendar-clock" class="w-4 h-4"></i><span>Mở từ ${escapeHtml(formatDateVN(sched.startDate))}</span></button>`
+          : (sched.status === 'expired'
+              ? `<button type="button" disabled class="w-full py-2.5 px-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i><span>Đã khóa bài (Hết hạn)</span></button>`
+              : `<button type="button" data-start-exam="${escapeHtml(exam.id)}" class="start-exam-btn w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-sm transition flex items-center justify-center gap-2">${exam.examPassword ? '<i data-lucide="lock" class="w-4 h-4"></i><span>Nhập mã làm bài</span>' : '<span>Bắt đầu làm bài</span><i data-lucide="arrow-right" class="w-4 h-4"></i>'}</button>`);
+
         return `
-          <article class="card-luxe card-hover rounded-2xl p-5 flex flex-col justify-between gap-5">
+          <article class="card-luxe ${isLockedByDate ? 'opacity-85' : 'card-hover'} rounded-2xl p-5 flex flex-col justify-between gap-5">
             <div class="space-y-3.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${st.accent}">
-                  <span class="w-1.5 h-1.5 rounded-full ${st.dotColor}"></span>
-                  ${escapeHtml(exam.subject)}
-                </span>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${st.accent}">
+                    <span class="w-1.5 h-1.5 rounded-full ${st.dotColor}"></span>
+                    ${escapeHtml(exam.subject)}
+                  </span>
+                  ${getExamTypeBadgeHtml(exam)}
+                </div>
                 <div class="flex items-center gap-1.5">
-                  ${exam.examPassword ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 text-amber-700 text-[11px] font-semibold"><i data-lucide="lock" class="w-3 h-3"></i> Cần mật mã</span>' : ''}
+                  ${sched.status === 'expired' ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold"><i data-lucide="lock" class="w-3 h-3"></i> Đã khóa</span>' : (exam.examPassword ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 text-amber-700 text-[11px] font-semibold"><i data-lucide="lock" class="w-3 h-3"></i> Cần mật mã</span>' : '')}
                   <span class="text-xs font-semibold text-slate-400">Lớp ${exam.grade}</span>
                 </div>
               </div>
               <h3 class="text-base font-bold text-slate-950 leading-snug">${escapeHtml(exam.title)}</h3>
-              <div class="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-100">
-                <div class="flex items-center gap-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1.5 border-t border-slate-100">
+                <div class="flex items-center gap-3">
                   <span class="inline-flex items-center gap-1"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-slate-400"></i> ${exam.questions.length} câu</span>
                   <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i> ${exam.durationMin} phút</span>
                 </div>
-                <span class="font-semibold text-slate-700">${escapeHtml(exam.difficulty)}</span>
+                <span class="inline-flex items-center gap-1 ${schedBadgeCls}">
+                  <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                  <span>${escapeHtml(sched.label)}</span>
+                </span>
               </div>
             </div>
-            <button type="button" data-start-exam="${escapeHtml(exam.id)}" class="start-exam-btn w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
-              ${exam.examPassword ? '<i data-lucide="lock" class="w-4 h-4"></i><span>Nhập mã làm bài</span>' : '<span>Bắt đầu làm bài</span><i data-lucide="arrow-right" class="w-4 h-4"></i>'}
-            </button>
+            ${btnHtml}
           </article>
         `;
       }).join('');
@@ -2506,29 +2665,35 @@ function doPost(e) {
 
       grid.innerHTML = filtered.map(exam => {
         const st = getSubjectStyle(exam.subject);
+        const sched = getExamScheduleInfo(exam);
+        const statusPill = sched.status === 'expired'
+          ? '<span class="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold">Đã hết hạn</span>'
+          : (sched.status === 'upcoming'
+              ? '<span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold">Chưa mở</span>'
+              : '');
         return `
           <article class="card-luxe rounded-2xl p-5 flex flex-col justify-between gap-4">
             <div class="space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${st.accent}">
-                  <span class="w-1.5 h-1.5 rounded-full ${st.dotColor}"></span>
-                  ${escapeHtml(exam.subject)}
-                </span>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold ${st.accent}">
+                    <span class="w-1.5 h-1.5 rounded-full ${st.dotColor}"></span>
+                    ${escapeHtml(exam.subject)}
+                  </span>
+                  ${getExamTypeBadgeHtml(exam)}
+                </div>
                 <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold">Lớp ${exam.grade}</span>
               </div>
               <h3 class="text-sm sm:text-base font-bold text-slate-950 leading-snug">${escapeHtml(exam.title)}</h3>
-              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1.5 border-t border-slate-100">
                 <span>${exam.questions.length} câu • ${exam.durationMin} phút</span>
-                <div class="flex items-center gap-1.5">
-                  ${(exam.shuffleQuestions !== false || exam.shuffleOptions !== false)
-                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-semibold" title="Tự động trộn khi học sinh làm bài">${
-                        exam.shuffleQuestions !== false && exam.shuffleOptions !== false
-                          ? 'Trộn câu & đáp án'
-                          : (exam.shuffleQuestions !== false ? 'Trộn câu hỏi' : 'Xáo đáp án')
-                      }</span>`
-                    : ''}
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 text-slate-700 font-medium">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>${escapeHtml(sched.label)}</span>
+                  </span>
+                  ${statusPill}
                   ${exam.examPassword ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 text-amber-800 text-[11px] font-bold font-mono" title="Mật khẩu học sinh cần nhập để làm bài"><i data-lucide="lock" class="w-3 h-3"></i> Mã: ${escapeHtml(exam.examPassword)}</span>` : ''}
-                  <span class="font-semibold text-slate-700">${escapeHtml(exam.difficulty)}</span>
                 </div>
               </div>
             </div>
@@ -2994,7 +3159,10 @@ function doPost(e) {
         document.getElementById('ed-grade').value = String(exam.grade);
         document.getElementById('ed-subject').value = exam.subject;
         document.getElementById('ed-duration').value = exam.durationMin;
-        document.getElementById('ed-difficulty').value = exam.difficulty;
+        const meta = unpackExamMeta(exam);
+        document.getElementById('ed-exam-type').value = meta.examType;
+        document.getElementById('ed-start-date').value = meta.startDate ? (meta.startDate.includes('T') ? meta.startDate : `${meta.startDate}T00:00`) : '';
+        document.getElementById('ed-end-date').value = meta.endDate ? (meta.endDate.includes('T') ? meta.endDate : `${meta.endDate}T23:59`) : '';
         document.getElementById('ed-shuffle-questions').checked = exam.shuffleQuestions !== false;
         document.getElementById('ed-shuffle-options').checked = exam.shuffleOptions !== false;
         document.getElementById('ed-exam-password').value = exam.examPassword || '';
@@ -3005,7 +3173,9 @@ function doPost(e) {
         document.getElementById('ed-grade').value = state.teacherGradeFilter !== 'all' ? state.teacherGradeFilter : '4';
         document.getElementById('ed-subject').value = 'Toán học';
         document.getElementById('ed-duration').value = 15;
-        document.getElementById('ed-difficulty').value = 'Cơ bản';
+        document.getElementById('ed-exam-type').value = 'Đề kiểm tra';
+        document.getElementById('ed-start-date').value = getTodayIsoDate();
+        document.getElementById('ed-end-date').value = '';
         document.getElementById('ed-shuffle-questions').checked = true;
         document.getElementById('ed-shuffle-options').checked = true;
         document.getElementById('ed-exam-password').value = '';
@@ -3087,7 +3257,10 @@ function doPost(e) {
       const grade = Number(document.getElementById('ed-grade').value);
       const subject = document.getElementById('ed-subject').value;
       const durationMin = Math.max(1, Number(document.getElementById('ed-duration').value) || 10);
-      const difficulty = document.getElementById('ed-difficulty').value;
+      const examType = document.getElementById('ed-exam-type').value || 'Đề kiểm tra';
+      const startDate = normalizeIsoDate(document.getElementById('ed-start-date').value);
+      const endDate = normalizeIsoDate(document.getElementById('ed-end-date').value);
+      const difficulty = (startDate || endDate) ? `${examType} | ${startDate} | ${endDate}` : examType;
       const shuffleQuestions = document.getElementById('ed-shuffle-questions').checked;
       const shuffleOptions = document.getElementById('ed-shuffle-options').checked;
       const examPassword = document.getElementById('ed-exam-password').value.trim();
@@ -3095,6 +3268,13 @@ function doPost(e) {
       if (!title) {
         showToast('Vui lòng nhập tên đề thi trước khi lưu.');
         document.getElementById('ed-title').focus();
+        return;
+      }
+      const startCheckMs = parseScheduleBoundaryMs(startDate, false);
+      const endCheckMs = parseScheduleBoundaryMs(endDate, true);
+      if (startCheckMs !== null && endCheckMs !== null && endCheckMs <= startCheckMs) {
+        showToast('Thời gian hết hạn phải sau thời gian mở đề.');
+        document.getElementById('ed-end-date').focus();
         return;
       }
       if (!state.draftQuestions.length) {
@@ -3107,7 +3287,7 @@ function doPost(e) {
         if (idx !== -1) {
           state.exams[idx] = {
             ...state.exams[idx],
-            title, grade, subject, durationMin, difficulty, shuffleQuestions, shuffleOptions, examPassword,
+            title, grade, subject, durationMin, difficulty, examType, startDate, endDate, shuffleQuestions, shuffleOptions, examPassword,
             questions: state.draftQuestions.map(({ q, options, answer, explain }) => ({ q, options: [...options], answer, explain: explain || '' }))
           };
         }
@@ -3115,16 +3295,22 @@ function doPost(e) {
       } else {
         state.exams.unshift({
           id: `exam-${Date.now()}`,
-          grade, subject, title, durationMin, difficulty, shuffleQuestions, shuffleOptions, examPassword,
+          grade, subject, title, durationMin, difficulty, examType, startDate, endDate, shuffleQuestions, shuffleOptions, examPassword,
           questions: state.draftQuestions.map(({ q, options, answer, explain }) => ({ q, options: [...options], answer, explain: explain || '' }))
         });
         showToast(`Đã tạo đề thi mới cho Lớp ${grade}!`);
       }
 
       saveStorage();
-      sheetsPost({ action: 'saveExams', exams: state.exams });
       renderTeacherDashboard();
       showView('teacher');
+      sheetsPost({ action: 'saveExams', exams: packExamsForSheets(state.exams) }).then(ok => {
+        if (ok) {
+          showToast('Đã đồng bộ đề thi lên CSDL Google Sheets!');
+        } else {
+          showToast('Chưa lưu được lên CSDL Google Sheets. Hãy kiểm tra mạng và thử lại!');
+        }
+      });
     }
 
     /* ===== AUTO PROMOTION SIMULATION ===== */
@@ -3234,6 +3420,17 @@ function doPost(e) {
       const sourceExam = state.exams.find(e => e.id === examId);
       if (!sourceExam) return;
       const isTeacher = state.currentUser && state.currentUser.role === 'teacher';
+      if (!isTeacher) {
+        const sched = getExamScheduleInfo(sourceExam);
+        if (sched.status === 'upcoming') {
+          showToast(`Đề này chưa mở (bắt đầu lúc ${formatDateVN(sched.startDate)}).`);
+          return;
+        }
+        if (sched.status === 'expired') {
+          showToast(`Bài thi đã bị khóa vì hết hạn lúc ${formatDateVN(sched.endDate)}.`);
+          return;
+        }
+      }
       const requiredPass = String(sourceExam.examPassword || '').trim();
       if (!isTeacher && requiredPass) {
         openExamPasswordModal(sourceExam);
@@ -3354,6 +3551,17 @@ function doPost(e) {
     function startExam(examId) {
       const sourceExam = state.exams.find(e => e.id === examId);
       if (!sourceExam) return;
+      if (state.currentUser && state.currentUser.role !== 'teacher') {
+        const sched = getExamScheduleInfo(sourceExam);
+        if (sched.status === 'upcoming') {
+          showToast(`Đề này chưa mở (bắt đầu lúc ${formatDateVN(sched.startDate)}).`);
+          return;
+        }
+        if (sched.status === 'expired') {
+          showToast(`Bài thi đã bị khóa vì hết hạn lúc ${formatDateVN(sched.endDate)}.`);
+          return;
+        }
+      }
       stopTimer();
       const exam = buildExamSession(sourceExam);
       state.activeExam = exam;
@@ -3363,18 +3571,26 @@ function doPost(e) {
       state.totalSeconds = exam.durationMin * 60;
       state.secondsLeft = state.totalSeconds;
 
-      const shuffleLabel = exam.shuffleQuestions && exam.shuffleOptions
-        ? ' • Đã trộn câu & đáp án'
-        : (exam.shuffleQuestions ? ' • Đã trộn câu hỏi' : (exam.shuffleOptions ? ' • Đã xáo đáp án' : ''));
-      document.getElementById('exam-active-meta').textContent = `${exam.subject} • Lớp ${exam.grade}${shuffleLabel}`;
+      const schedInfo = getExamScheduleInfo(exam);
+      const schedSuffix = (schedInfo.startDate || schedInfo.endDate) ? ` • ${schedInfo.label}` : '';
+      document.getElementById('exam-active-meta').textContent = `${unpackExamMeta(exam).examType} • ${exam.subject} • Lớp ${exam.grade}${schedSuffix}`;
       document.getElementById('exam-active-title').textContent = exam.title;
       updateTimerDisplay();
 
+      const examEndMs = (state.currentUser && state.currentUser.role !== 'teacher')
+        ? getExamScheduleInfo(exam).endMs
+        : null;
       state.timerId = setInterval(() => {
         state.secondsLeft -= 1;
         updateTimerDisplay();
         if (state.secondsLeft <= 0) {
           stopTimer();
+          finishExam(true);
+          return;
+        }
+        if (examEndMs !== null && Date.now() > examEndMs) {
+          stopTimer();
+          showToast('Đã đến giờ hết hạn làm bài! Hệ thống tự động nộp bài.');
           finishExam(true);
         }
       }, 1000);
@@ -3533,6 +3749,11 @@ function doPost(e) {
       ring.style.strokeDashoffset = circumference;
       requestAnimationFrame(() => { ring.style.strokeDashoffset = offset; });
 
+      const retryBtn = document.getElementById('btn-retry-exam');
+      if (retryBtn) {
+        const isExpiredForStudent = user.role !== 'teacher' && getExamScheduleInfo(exam).status === 'expired';
+        retryBtn.classList.toggle('hidden', isExpiredForStudent);
+      }
       state.reviewFilter = 'all';
       renderReviewList();
       showView('result');
@@ -3958,9 +4179,11 @@ function doPost(e) {
             onOk: () => {
               state.exams = state.exams.filter(x => x.id !== id);
               saveStorage();
-              sheetsPost({ action: 'saveExams', exams: state.exams });
               renderTeacherDashboard();
-              showToast('Đã xóa đề thi.');
+              showToast('Đang xóa đề thi trên CSDL...');
+              sheetsPost({ action: 'saveExams', exams: packExamsForSheets(state.exams) }).then(ok => {
+                showToast(ok ? 'Đã xóa đề thi và cập nhật CSDL!' : 'Đã xóa trên máy nhưng chưa đồng bộ được lên CSDL.');
+              });
             }
           });
         }
