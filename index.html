@@ -1989,22 +1989,14 @@ function doPost(e) {
     }
 
     /* ===== WORD (.DOCX) & PDF (.PDF) EXAM PARSER ===== */
-    const ANS_MARK_STRONG = '«ANS_STRONG»';
-    const ANS_MARK_BOLD = '«ANS_BOLD»';
-
-    function stripAnswerMarkers(str) {
-      return String(str || '')
-        .replace(/«ANS_STRONG»|«ANS_BOLD»/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
+    const FLAG_STRONG = 1; // underline, distinct color, highlight, or shading
+    const FLAG_BOLD = 2;   // bold
 
     function parseAnswerKeyBlock(keyText, allowSequentialFallback = true) {
       const letterMap = { A: 0, B: 1, C: 2, D: 3 };
       const answers = new Map();
       const explanations = new Map();
       const rawKey = String(keyText || '')
-        .replace(/«ANS_STRONG»|«ANS_BOLD»/g, '')
         .replace(/\r\n/g, '\n')
         .replace(/\r/g, '\n')
         .trim();
@@ -2064,12 +2056,12 @@ function doPost(e) {
         }
       }
 
-      // Pass 2: Line-by-line "Câu 1: B (Giải thích...)" or "1. B - Vì..."
+      // Pass 2: Line-by-line "Câu 1: B (Giải thích...)" or "Câu 1: Đáp án B - Vì..."
       const lines = rawKey.split('\n').map(l => l.trim()).filter(Boolean);
       lines.forEach(line => {
-        const singleLinePairs = line.match(/(?:^|[\s|,;•\t])(?:(?:Câu|Bài|Question)[ \t]*)?\d{1,3}[ \t]*(?:[.\-:–—)\/=>][ \t]*|\([ \t]*|chọn[ \t]+|là[ \t]+|(?:đáp[ \t]+án|đa)[ \t]*[:.]?[ \t]*|[ \t]+)?[A-D](?=$|[\s|,;.()\-–—])/gi);
+        const singleLinePairs = line.match(/(?:^|[\s|,;•\t])(?:(?:Câu|Bài|Question)[ \t]*)?\d{1,3}[ \t]*(?:[.\-:–—)\/=>]*[ \t]*(?:chọn[ \t]+(?:đáp[ \t]+án[ \t]+)?|là[ \t]+|(?:đáp[ \t]+án|đ\/?a)(?:[ \t]+đúng)?[ \t]*[:.\-–—]?[ \t]*)|[.\-:–—)\/=>][ \t]*|\([ \t]*|[ \t]+)?[A-D](?=$|[\s|,;.()\-–—])/gi);
         if (singleLinePairs && singleLinePairs.length === 1) {
-          const detailMatch = line.match(/^(?:(?:Câu|Bài|Question)[ \t]*)?(\d{1,3})[ \t]*(?:[.\-:–—)\/=>][ \t]*|chọn[ \t]+|là[ \t]+|(?:đáp[ \t]+án|đa)[ \t]*[:.]?[ \t]*|[ \t]+)\(?([A-D])\)?(?:[ \t]*(?:[.\-:–—]|\()[ \t]*(.+))?$/i);
+          const detailMatch = line.match(/^(?:(?:Câu|Bài|Question)[ \t]*)?(\d{1,3})[ \t]*(?:[.\-:–—)\/=>]*[ \t]*(?:chọn[ \t]+(?:đáp[ \t]+án[ \t]+)?|là[ \t]+|(?:đáp[ \t]+án|đ\/?a)(?:[ \t]+đúng)?[ \t]*[:.\-–—]?[ \t]*)|[.\-:–—)\/=>][ \t]*|[ \t]+)\(?([A-D])\)?(?:[ \t]*(?:[.\-:–—]|\()[ \t]*(.+))?$/i);
           if (detailMatch) {
             const num = parseInt(detailMatch[1], 10);
             const ch = detailMatch[2].toUpperCase();
@@ -2086,8 +2078,8 @@ function doPost(e) {
         }
       });
 
-      // Pass 3: Same-line paired formats ("1. B  2. A", "1-B, 2-C", "Câu 1: D", "1=>B")
-      const sepPairRegex = /(?:^|[\s|,;•\t])(?:(?:Câu|Bài|Question)[ \t]*)?(\d{1,3})[ \t]*(?:[.\-:–—)\/][ \t]*|=>[ \t]*|->[ \t]*|\([ \t]*|chọn[ \t]+|là[ \t]+|(?:đáp[ \t]+án|đa)[ \t]*[:.]?[ \t]*)([A-D])(?=$|[\s|,;.()\-–—])/gi;
+      // Pass 3: Same-line paired formats ("1. B  2. A", "1-B, 2-C", "Câu 1: Đáp án D", "1=>B")
+      const sepPairRegex = /(?:^|[\s|,;•\t])(?:(?:Câu|Bài|Question)[ \t]*)?(\d{1,3})[ \t]*(?:[.\-:–—)\/=>]*[ \t]*(?:chọn[ \t]+(?:đáp[ \t]+án[ \t]+)?|là[ \t]+|(?:đáp[ \t]+án|đ\/?a)(?:[ \t]+đúng)?[ \t]*[:.\-–—]?[ \t]*)|[.\-:–—)\/][ \t]*|=>[ \t]*|->[ \t]*|\([ \t]*)([A-D])(?=$|[\s|,;.()\-–—])/gi;
       let m;
       while ((m = sepPairRegex.exec(rawKey)) !== null) {
         const num = parseInt(m[1], 10);
@@ -2107,7 +2099,7 @@ function doPost(e) {
         }
       }
 
-      // Pass 5: Bare sequential letter list (e.g. "A, B, C, D, A" or "A B C D" with no numbers)
+      // Pass 5: Bare sequential letter list (e.g. "A, B, C, D, A" or "A B C D")
       if (allowSequentialFallback && answers.size === 0) {
         const strippedHeader = rawKey.replace(/^(?:đáp\s*án(?:\s*đúng)?|key|answer)\s*[:.\-–—]?\s*/i, '').trim();
         const letterTokens = strippedHeader
@@ -2126,14 +2118,13 @@ function doPost(e) {
     }
 
     function splitBodyAndAnswerKey(cleaned) {
-      const plain = cleaned.replace(/«ANS_STRONG»|«ANS_BOLD»/g, '');
-      const firstOptionIdx = plain.search(/(?:^|\s)[*✓✔→]?[A-D]\s*[.):\-]\s*\S/i);
+      const firstOptionIdx = cleaned.search(/(?:^|[\s\t])[*✓✔→]?[A-D]\s*[.):]\s*\S/i);
       if (firstOptionIdx < 0) {
-        return { bodyText: cleaned, keyText: '' };
+        return { bodyText: cleaned, keyText: '', bodyEndOffset: cleaned.length };
       }
 
-      // 1. Look for explicit trailing answer-key section heading
-      const headerRegex = /(?:^|\n)[ \t]*(?:[-=*_]{2,}\s*)?(?:(?:PHẦN|MỤC)\s+[IVX0-9]+\s*[:.)\-]?\s*)?(?:(?:BẢNG\s+)?ĐÁP\s+ÁN|BẢNG\s+KẾT\s+QUẢ|HƯỚNG\s+DẪN\s+CHẤM|BIỂU\s+ĐIỂM|THANG\s+ĐIỂM|ANSWER\s*KEY|KEY\s+ĐÁP\s+ÁN)[^\n]{0,45}[ \t]*(?=\n|$)/gi;
+      // 1. Explicit trailing answer-key heading
+      const headerRegex = /(?:^|\n)[ \t]*(?:[-=*_]{2,}\s*)?(?:(?:PHẦN|MỤC)\s+[IVX0-9]+\s*[:.)\-]?\s*)?(?:(?:BẢNG\s+)?ĐÁP\s+ÁN|BẢNG\s+KẾT\s+QUẢ|HƯỚNG\s+DẪN\s+CHẤM|BIỂU\s+ĐIỂM|THANG\s+ĐIỂM|ANSWER\s*KEY|KEY\s+ĐÁP\s+ÁN)(?:[ \t]*(?:[-–—&\/,][ \t]*|[ \t]+)(?:THANG\s+ĐIỂM|BIỂU\s+ĐIỂM|ĐÁP\s+ÁN|ĐÚNG|CHI\s+TIẾT|THAM\s+KHẢO|GỢI\s+Ý|TRẮC\s+NGHIỆM|ĐỀ\s+THI|BÀI\s+THI|CÁC\s+CÂU\s+HỎI|VÀ))*[ \t]*[:\-–—.]?[ \t]*(?=\n|$|(?:Câu[ \t]*)?\d|[A-D](?:[\s,;]+[A-D])+)/gi;
 
       const candidates = [];
       let hm;
@@ -2143,27 +2134,33 @@ function doPost(e) {
         }
       }
 
-      for (let c = candidates.length - 1; c >= 0; c -= 1) {
+      let bestCand = null;
+      let bestCount = 0;
+      for (let c = 0; c < candidates.length; c += 1) {
         const cand = candidates[c];
         const tail = cleaned.slice(cand.matchEnd).trim();
         if (!tail) continue;
-        const tailPlain = tail.replace(/«ANS_STRONG»|«ANS_BOLD»/g, '');
-        const hasFullOptions = /(?:^|\s)A\s*[.)]\s+\S/i.test(tailPlain) && /(?:^|\s)B\s*[.)]\s+\S/i.test(tailPlain) && /(?:^|\s)C\s*[.)]\s+\S/i.test(tailPlain);
+        const hasFullOptions = /(?:^|\s)A\s*[.)]\s+\S/i.test(tail) && /(?:^|\s)B\s*[.)]\s+\S/i.test(tail) && /(?:^|\s)C\s*[.)]\s+\S/i.test(tail);
         if (hasFullOptions) continue;
         const parsed = parseAnswerKeyBlock(tail, true);
-        if (parsed.answers.size >= 1) {
-          return {
-            bodyText: cleaned.slice(0, cand.index).trim(),
-            keyText: tail
-          };
+        if (parsed.answers.size > bestCount) {
+          bestCount = parsed.answers.size;
+          bestCand = { cand, tail };
         }
+      }
+      if (bestCand && bestCount >= 1) {
+        return {
+          bodyText: cleaned.slice(0, bestCand.cand.index),
+          keyText: bestCand.tail,
+          bodyEndOffset: bestCand.cand.index
+        };
       }
 
       // 2. Fallback: headerless trailing answer list at the very end
       const lines = cleaned.split('\n');
       let tailStartLine = lines.length;
       for (let li = lines.length - 1; li >= 0; li -= 1) {
-        const ln = lines[li].replace(/«ANS_STRONG»|«ANS_BOLD»/g, '').trim();
+        const ln = lines[li].trim();
         if (!ln) {
           tailStartLine = li;
           continue;
@@ -2183,54 +2180,149 @@ function doPost(e) {
         const tailText = lines.slice(tailStartLine).join('\n').trim();
         const parsedTail = parseAnswerKeyBlock(tailText, false);
         if (parsedTail.answers.size >= 2) {
+          const bodyStr = lines.slice(0, tailStartLine).join('\n');
           return {
-            bodyText: lines.slice(0, tailStartLine).join('\n').trim(),
-            keyText: tailText
+            bodyText: bodyStr,
+            keyText: tailText,
+            bodyEndOffset: bodyStr.length
           };
         }
       }
 
-      return { bodyText: cleaned, keyText: '' };
+      return { bodyText: cleaned, keyText: '', bodyEndOffset: cleaned.length };
     }
 
-    function parseExamTextToQuestions(rawText) {
-      const cleaned = String(rawText || '')
-        .replace(/\r\n/g, '\n')
-        .replace(/\r/g, '\n')
-        .replace(/\u00A0/g, ' ')
-        .trim();
+    function normalizeTextWithFlags(rawText, rawFlags) {
+      const str = String(rawText || '');
+      const hasFlags = rawFlags && rawFlags.length === str.length;
+      const outChars = [];
+      const outFlags = hasFlags ? [] : null;
+      for (let i = 0; i < str.length; i += 1) {
+        const ch = str[i];
+        if (ch === '\r') {
+          if (str[i + 1] === '\n') continue;
+          outChars.push('\n');
+          if (outFlags) outFlags.push(0);
+        } else if (ch === '\u00A0') {
+          outChars.push(' ');
+          if (outFlags) outFlags.push(rawFlags[i]);
+        } else {
+          outChars.push(ch);
+          if (outFlags) outFlags.push(rawFlags[i]);
+        }
+      }
+      return {
+        text: outChars.join(''),
+        flags: outFlags ? new Uint8Array(outFlags) : null
+      };
+    }
 
-      if (!cleaned) return [];
+    function hasFlagInRange(flags, text, start, end, bitMask) {
+      if (!flags) return false;
+      const s = Math.max(0, start);
+      const e = Math.min(flags.length, end);
+      for (let i = s; i < e; i += 1) {
+        if (!/\s/.test(text[i]) && (flags[i] & bitMask)) return true;
+      }
+      return false;
+    }
 
-      // Detect and separate trailing answer key section before parsing questions
+    function isMajorityFlagInRange(flags, text, start, end, bitMask) {
+      if (!flags) return false;
+      const s = Math.max(0, start);
+      const e = Math.min(flags.length, end);
+      let nonSpace = 0;
+      let flagged = 0;
+      for (let i = s; i < e; i += 1) {
+        if (!/\s/.test(text[i])) {
+          nonSpace += 1;
+          if (flags[i] & bitMask) flagged += 1;
+        }
+      }
+      return nonSpace > 0 && (flagged / nonSpace) >= 0.6;
+    }
+
+    function pickBestOptionSequence(rawMatches) {
+      if (rawMatches.length < 2) return [];
+      const order = { A: 0, B: 1, C: 2, D: 3 };
+      let best = [];
+
+      // Try starting from every candidate 'A' (prefer later & longer clean A->B->C->D sequences)
+      for (let i = 0; i < rawMatches.length; i += 1) {
+        if (rawMatches[i].letter !== 'A') continue;
+        const seq = [rawMatches[i]];
+        const expectedCase = rawMatches[i].isUpper;
+        let lastOrd = 0;
+        for (let j = i + 1; j < rawMatches.length; j += 1) {
+          const cur = rawMatches[j];
+          const ord = order[cur.letter];
+          if (ord === lastOrd + 1 && cur.isUpper === expectedCase) {
+            seq.push(cur);
+            lastOrd = ord;
+            if (lastOrd === 3) break;
+          }
+        }
+        if (seq.length >= 2) {
+          // Prefer longer sequence; on tie, prefer the later one (avoids "Ctrl + A." inside question text)
+          if (seq.length > best.length || (seq.length === best.length && seq[0].index > best[0].index)) {
+            best = seq;
+          }
+        }
+      }
+      return best;
+    }
+
+    function parseExamTextToQuestions(rawText, rawFlags = null) {
+      const { text: cleaned, flags } = normalizeTextWithFlags(rawText, rawFlags);
+      if (!cleaned.trim()) return [];
+
+      // Detect and separate trailing answer key section while keeping exact character offsets
       const { bodyText, keyText } = splitBodyAndAnswerKey(cleaned);
       const trailingKey = parseAnswerKeyBlock(keyText, true);
 
-      // Split into question blocks using "Câu 1:", "Bài 1.", or leading "1." / "1)"
-      const blocks = bodyText
-        .split(/(?=(?:^|\n)[ \t]*(?:«ANS_STRONG»|«ANS_BOLD»)*(?:(?:Câu|Bài|Question)\s*\d+\s*[:.)\-]?|\d+\s*[.)]\s+))/i)
-        .map(b => b.trim())
-        .filter(Boolean);
+      // Find question block boundaries with exact start offsets in bodyText
+      const qStartRegex = /(?:^|\n)[ \t]*(?:(?:Câu|Bài|Question)[ \t]*\d+[ \t]*[:.)\-]?|\d+[ \t]*[.)][ \t]+)/gi;
+      const blockStarts = [];
+      let qm;
+      while ((qm = qStartRegex.exec(bodyText)) !== null) {
+        const offset = qm[0].startsWith('\n') ? qm.index + 1 : qm.index;
+        if (!blockStarts.length || offset > blockStarts[blockStarts.length - 1]) {
+          blockStarts.push(offset);
+        }
+      }
+
+      // Fallback if file has questions without "Câu 1:" / "1." prefix
+      if (!blockStarts.length) {
+        blockStarts.push(0);
+      }
 
       const questions = [];
       const letterMap = { A: 0, B: 1, C: 2, D: 3 };
 
-      blocks.forEach(block => {
-        const plainBlock = block.replace(/«ANS_STRONG»|«ANS_BOLD»/g, '');
-        if (!/(?:^|\s)(?:[*✓✔→]|=>|->)?\(?\[?A\s*[*]?[.):\]]/i.test(plainBlock) || !/(?:^|\s)(?:[*✓✔→]|=>|->)?\(?\[?B\s*[*]?[.):\]]/i.test(plainBlock)) return;
+      for (let bi = 0; bi < blockStarts.length; bi += 1) {
+        const blockStart = blockStarts[bi];
+        const blockEnd = bi + 1 < blockStarts.length ? blockStarts[bi + 1] : bodyText.length;
+        const block = bodyText.slice(blockStart, blockEnd);
+        if (!block.trim()) continue;
 
-        // Capture explicit question number if present (e.g., "Câu 5:" -> 5)
-        const numMatch = plainBlock.match(/^(?:(?:Câu|Bài|Question)\s*(\d+)|(\d+)\s*[.)])/i);
+        if (!/(?:^|[\s\t])(?:[*✓✔→]|=>|->)?\(?\[?[A-D]\s*[*]?[.):\]]/i.test(block)) continue;
+
+        const trimmedLeading = block.length - block.trimStart().length;
+        const blockTrimStart = blockStart + trimmedLeading;
+        const blockTrimmed = block.slice(trimmedLeading);
+
+        const numMatch = blockTrimmed.match(/^(?:(?:Câu|Bài|Question)\s*(\d+)|(\d+)\s*[.)])/i);
         const explicitNum = numMatch ? parseInt(numMatch[1] || numMatch[2], 10) : null;
 
+        let workingEndRel = block.length;
         let explain = '';
-        let working = block;
-        const expMatch = working.match(/(?:Giải thích|Hướng dẫn|Lời giải)\s*[:.]\s*([\s\S]*)$/i);
+        const expMatch = block.match(/(?:Giải thích|Hướng dẫn|Lời giải)\s*[:.]\s*([\s\S]*)$/i);
         if (expMatch) {
-          explain = stripAnswerMarkers(expMatch[1]);
-          working = working.slice(0, expMatch.index).trim();
+          explain = expMatch[1].trim().replace(/\s+/g, ' ');
+          workingEndRel = expMatch.index;
         }
 
+        let working = block.slice(0, workingEndRel);
         let answerIdx = 0;
         let hasExplicitAns = false;
         const ansMatch = working.match(/(?:(?:Đáp\s*án(?:\s+đúng)?|Đ\/?A|Chọn(?:\s+đáp\s*án)?|Trả\s*lời|Key|Ans(?:wer)?)\s*[:.\-–—]?\s*|(?:\n|^)\s*(?:=>|->)\s*)\(?([A-D])\)?\.?\s*$/i);
@@ -2240,72 +2332,72 @@ function doPost(e) {
             answerIdx = letterMap[ch];
             hasExplicitAns = true;
           }
-          working = working.slice(0, ansMatch.index).trim();
+          working = working.slice(0, ansMatch.index);
         }
 
-        // Match options: A., A), a., a), *B., B*., (B)., [B]., ✓ B., with optional formatting markers right before
-        const optRegex = /(?:^|[\s\t])((?:«ANS_STRONG»|«ANS_BOLD»)*)(\*|✓|✔|→|=>|->)?(?:\(([A-D])\)|\[([A-D])\]|([A-D]))(\*)?\s*([.):])(\*)?(?:\s+|(?=\S))/gi;
+        // Match option markers cleanly on pure text
+        const optRegex = /(?:^|[\s\t])(\*|✓|✔|→|=>|->)?(?:\(([A-D])\)|\[([A-D])\]|([A-D]))(\*)?[ \t]*([.):])(\*)?(?:[ \t]+|(?=\S))/gi;
         const rawMatches = [];
         let m;
         while ((m = optRegex.exec(working)) !== null) {
-          const letter = (m[3] || m[4] || m[5] || '').toUpperCase();
-          const delim = m[7] || '';
-          const wrapped = Boolean(m[3] || m[4]);
-          if (delim === ':' && !wrapped && m.index > 0 && working[m.index] !== '\n' && working[m.index] !== '\t') {
+          const rawChar = m[2] || m[3] || m[4] || '';
+          const letter = rawChar.toUpperCase();
+          const isUpper = rawChar === letter;
+          const delim = m[6] || '';
+          const wrapped = Boolean(m[2] || m[3]);
+          const leadingWsLen = /^\s/.test(m[0]) ? 1 : 0;
+          const markerStart = m.index + leadingWsLen;
+          // Ignore ":" unless at start of line or after tab (avoids prose like "lệnh A: ...")
+          if (delim === ':' && !wrapped && markerStart > 0 && working[markerStart - 1] !== '\n' && working[markerStart - 1] !== '\t') {
             continue;
           }
-          const prefixMarkers = m[1] || '';
+          // Ignore lowercase a./b./c./d. unless at start of line or after tab/double-space
+          if (!isUpper && markerStart > 0 && working[markerStart - 1] !== '\n' && working[markerStart - 1] !== '\t' && !(markerStart >= 2 && working[markerStart - 1] === ' ' && working[markerStart - 2] === ' ')) {
+            continue;
+          }
           rawMatches.push({
             index: m.index,
+            markerStart,
             contentStart: m.index + m[0].length,
             letter,
-            explicitStar: Boolean(m[2] || m[6] || m[8] || wrapped),
-            hasStrongMark: prefixMarkers.includes(ANS_MARK_STRONG),
-            hasBoldMark: prefixMarkers.includes(ANS_MARK_BOLD)
+            isUpper,
+            explicitStar: Boolean(m[1] || m[5] || m[7] || wrapped)
           });
         }
 
-        // Filter to the main A -> B (-> C -> D) option sequence in order
-        const matches = [];
-        const seenLetters = new Set();
-        let expectedFirstFound = false;
-        for (let r = 0; r < rawMatches.length; r += 1) {
-          const cur = rawMatches[r];
-          if (!expectedFirstFound) {
-            if (cur.letter === 'A') {
-              expectedFirstFound = true;
-              seenLetters.add('A');
-              matches.push(cur);
-            }
-          } else if (!seenLetters.has(cur.letter)) {
-            seenLetters.add(cur.letter);
-            matches.push(cur);
-          }
-        }
+        const matches = pickBestOptionSequence(rawMatches);
+        if (matches.length < 2) continue;
 
-        if (matches.length < 2) return;
-
-        const qTextRaw = stripAnswerMarkers(working.slice(0, matches[0].index));
+        const qTextRaw = working.slice(0, matches[0].index).trim();
         const qText = qTextRaw
           .replace(/^(?:(?:Câu|Bài|Question)\s*\d+\s*[:.)\-]?|\d+\s*[.)])\s*/i, '')
           .replace(/\s+/g, ' ')
           .trim();
 
-        if (!qText) return;
+        if (!qText) continue;
 
         const opts = ['', '', '', ''];
         const strongFlags = [false, false, false, false];
-        const boldFlags = [false, false, false, false];
+        const boldBodyFlags = [false, false, false, false];
+        const boldAnyFlags = [false, false, false, false];
 
-        matches.forEach((cur, i) => {
-          const nextIdx = i + 1 < matches.length ? matches[i + 1].index : working.length;
+        matches.forEach((cur, idx) => {
+          const nextIdx = idx + 1 < matches.length ? matches[idx + 1].index : working.length;
           const optIdx = letterMap[cur.letter];
           if (optIdx !== undefined && !opts[optIdx]) {
-            const rawOptSlice = working.slice(cur.contentStart, nextIdx);
-            strongFlags[optIdx] = cur.hasStrongMark || rawOptSlice.includes(ANS_MARK_STRONG);
-            boldFlags[optIdx] = cur.hasBoldMark || rawOptSlice.includes(ANS_MARK_BOLD);
+            const absMarkerStart = blockStart + cur.markerStart;
+            const absContentStart = blockStart + cur.contentStart;
+            const absEnd = blockStart + nextIdx;
 
-            let cleanOpt = stripAnswerMarkers(rawOptSlice);
+            if (flags) {
+              const strongOnLetter = hasFlagInRange(flags, cleaned, absMarkerStart, absContentStart, FLAG_STRONG);
+              const strongOnBody = isMajorityFlagInRange(flags, cleaned, absContentStart, absEnd, FLAG_STRONG);
+              strongFlags[optIdx] = strongOnLetter || strongOnBody;
+              boldBodyFlags[optIdx] = isMajorityFlagInRange(flags, cleaned, absContentStart, absEnd, FLAG_BOLD);
+              boldAnyFlags[optIdx] = hasFlagInRange(flags, cleaned, absMarkerStart, absContentStart, FLAG_BOLD);
+            }
+
+            let cleanOpt = working.slice(cur.contentStart, nextIdx).replace(/\s+/g, ' ').trim();
             const trailingStar = /(?:\(\s*\*\s*\)|\(\s*đúng\s*\)|\(\s*đ\s*\)|[✓✔]|\s+\*)\s*$/i;
             const hasTrailingStar = trailingStar.test(cleanOpt);
             if (hasTrailingStar) {
@@ -2325,16 +2417,7 @@ function doPost(e) {
           const seqNum = questions.length + 1;
           const lookupNum = explicitNum || seqNum;
 
-          // Priority 2: Strong Word formatting (underline, red/color, highlight) when uniquely 1 option is marked
-          if (!hasExplicitAns) {
-            const strongIdxs = strongFlags.map((v, idx) => (v ? idx : -1)).filter(idx => idx >= 0);
-            if (strongIdxs.length === 1) {
-              answerIdx = strongIdxs[0];
-              hasExplicitAns = true;
-            }
-          }
-
-          // Priority 3: Trailing answer key block
+          // Priority 2: Explicit trailing answer key block (always takes precedence over visual formatting)
           if (!hasExplicitAns) {
             if (trailingKey.answers.has(lookupNum)) {
               answerIdx = trailingKey.answers.get(lookupNum);
@@ -2345,11 +2428,29 @@ function doPost(e) {
             }
           }
 
-          // Priority 4: Bold formatting ONLY when uniquely 1 option is bolded (ignores when all A/B/C/D are bold)
+          // Priority 3: Strong Word formatting (underline, red/color, highlight, shading) uniquely on 1 option
           if (!hasExplicitAns) {
-            const boldIdxs = boldFlags.map((v, idx) => (v ? idx : -1)).filter(idx => idx >= 0);
-            if (boldIdxs.length === 1) {
-              answerIdx = boldIdxs[0];
+            const strongIdxs = strongFlags.map((v, idx) => (v ? idx : -1)).filter(idx => idx >= 0);
+            if (strongIdxs.length === 1) {
+              answerIdx = strongIdxs[0];
+              hasExplicitAns = true;
+            }
+          }
+
+          // Priority 4a: Bold answer BODY uniquely on 1 option (even if all 4 letters A. B. C. D. are bold!)
+          if (!hasExplicitAns) {
+            const boldBodyIdxs = boldBodyFlags.map((v, idx) => (v ? idx : -1)).filter(idx => idx >= 0);
+            if (boldBodyIdxs.length === 1) {
+              answerIdx = boldBodyIdxs[0];
+              hasExplicitAns = true;
+            }
+          }
+
+          // Priority 4b: Bold anywhere (e.g. only letter B. is bold while A. C. D. are normal)
+          if (!hasExplicitAns) {
+            const boldAnyIdxs = boldAnyFlags.map((v, idx) => (v ? idx : -1)).filter(idx => idx >= 0);
+            if (boldAnyIdxs.length === 1) {
+              answerIdx = boldAnyIdxs[0];
               hasExplicitAns = true;
             }
           }
@@ -2366,7 +2467,7 @@ function doPost(e) {
             autoMatched: hasExplicitAns
           });
         }
-      });
+      }
 
       return questions;
     }
@@ -2436,7 +2537,7 @@ function doPost(e) {
       return false;
     }
 
-    async function extractDocxWithAnswerMarkers(arrayBuffer) {
+    async function extractDocxWithFlags(arrayBuffer) {
       const xmlStr = await unzipEntryFromDocx(arrayBuffer, 'word/document.xml');
       if (!xmlStr) return null;
 
@@ -2446,9 +2547,19 @@ function doPost(e) {
       const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
       const body = doc.getElementsByTagNameNS(W_NS, 'body')[0] || doc.documentElement;
 
-      const extractParagraph = (pNode) => {
+      const chars = [];
+      const flagsArr = [];
+
+      const pushStr = (s, flag) => {
+        for (let i = 0; i < s.length; i += 1) {
+          chars.push(s[i]);
+          flagsArr.push(flag);
+        }
+      };
+
+      const appendParagraph = (pNode) => {
         const runs = Array.from(pNode.getElementsByTagNameNS(W_NS, 'r'));
-        let out = '';
+        let hasContent = false;
         runs.forEach(r => {
           let runText = '';
           for (let ci = 0; ci < r.childNodes.length; ci += 1) {
@@ -2459,70 +2570,70 @@ function doPost(e) {
             else if (ln === 'br' || ln === 'cr') runText += '\n';
           }
           if (!runText) return;
+          hasContent = true;
 
+          const inHyperlink = Boolean(r.parentNode && r.parentNode.localName === 'hyperlink');
           const rPr = r.getElementsByTagNameNS(W_NS, 'rPr')[0];
-          let isStrong = false;
-          let isBold = false;
-          if (rPr) {
+          let flag = 0;
+          if (rPr && !inHyperlink) {
             const uEl = rPr.getElementsByTagNameNS(W_NS, 'u')[0];
             if (uEl) {
               const uVal = (uEl.getAttribute('w:val') || uEl.getAttribute('val') || 'single').toLowerCase();
-              if (uVal !== 'none') isStrong = true;
+              if (uVal !== 'none') flag |= FLAG_STRONG;
             }
             const colEl = rPr.getElementsByTagNameNS(W_NS, 'color')[0];
             if (colEl) {
               const cVal = colEl.getAttribute('w:val') || colEl.getAttribute('val') || '';
-              if (isDistinctHighlightColor(cVal)) isStrong = true;
+              if (isDistinctHighlightColor(cVal)) flag |= FLAG_STRONG;
             }
             const hlEl = rPr.getElementsByTagNameNS(W_NS, 'highlight')[0];
             if (hlEl) {
               const hVal = (hlEl.getAttribute('w:val') || hlEl.getAttribute('val') || '').toLowerCase();
-              if (hVal && hVal !== 'none') isStrong = true;
+              if (hVal && hVal !== 'none') flag |= FLAG_STRONG;
             }
             const shdEl = rPr.getElementsByTagNameNS(W_NS, 'shd')[0];
             if (shdEl) {
               const fill = shdEl.getAttribute('w:fill') || shdEl.getAttribute('fill') || '';
-              if (isDistinctHighlightColor(fill)) isStrong = true;
+              if (isDistinctHighlightColor(fill)) flag |= FLAG_STRONG;
             }
             const bEl = rPr.getElementsByTagNameNS(W_NS, 'b')[0];
             if (bEl) {
               const bVal = (bEl.getAttribute('w:val') || bEl.getAttribute('val') || 'true').toLowerCase();
-              if (bVal !== '0' && bVal !== 'false') isBold = true;
+              if (bVal !== '0' && bVal !== 'false') flag |= FLAG_BOLD;
             }
           }
-
-          if (runText.trim()) {
-            const leadingSpace = runText.match(/^\s*/)[0];
-            const rest = runText.slice(leadingSpace.length);
-            const marker = isStrong ? ANS_MARK_STRONG : (isBold ? ANS_MARK_BOLD : '');
-            out += leadingSpace + marker + rest;
-          } else {
-            out += runText;
-          }
+          pushStr(runText, flag);
         });
-        return out.replace(/[ \t]+\n/g, '\n').trim();
+        return hasContent;
       };
 
-      const lines = [];
       for (let i = 0; i < body.childNodes.length; i += 1) {
         const node = body.childNodes[i];
         const ln = node.localName || '';
         if (ln === 'p') {
-          const pText = extractParagraph(node);
-          if (pText) lines.push(pText);
+          if (appendParagraph(node)) pushStr('\n', 0);
         } else if (ln === 'tbl') {
           const rows = Array.from(node.getElementsByTagNameNS(W_NS, 'tr'));
           rows.forEach(tr => {
-            const cells = Array.from(tr.getElementsByTagNameNS(W_NS, 'tc')).map(tc => {
-              const ps = Array.from(tc.getElementsByTagNameNS(W_NS, 'p')).map(extractParagraph).filter(Boolean);
-              return ps.join(' ');
+            const cells = Array.from(tr.getElementsByTagNameNS(W_NS, 'tc'));
+            let rowHasContent = false;
+            cells.forEach((tc, cIdx) => {
+              if (cIdx > 0) pushStr('\t', 0);
+              const ps = Array.from(tc.getElementsByTagNameNS(W_NS, 'p'));
+              ps.forEach((p, pIdx) => {
+                if (pIdx > 0) pushStr(' ', 0);
+                if (appendParagraph(p)) rowHasContent = true;
+              });
             });
-            const rowStr = cells.join('\t').trim();
-            if (rowStr) lines.push(rowStr);
+            if (rowHasContent) pushStr('\n', 0);
           });
         }
       }
-      return lines.join('\n');
+
+      return {
+        text: chars.join(''),
+        flags: new Uint8Array(flagsArr)
+      };
     }
 
     async function handleImportDocOrPdf(file) {
@@ -2532,24 +2643,21 @@ function doPost(e) {
       showToast(`Đang đọc file "${file.name}"...`);
 
       try {
-        let rawText = '';
+        let parsedQuestions = [];
         if (nameLower.endsWith('.docx')) {
           const arrayBuffer = await file.arrayBuffer();
           try {
-            const richText = await extractDocxWithAnswerMarkers(arrayBuffer);
-            if (richText && richText.trim().length > 20) {
-              rawText = richText;
+            const rich = await extractDocxWithFlags(arrayBuffer);
+            if (rich && rich.text.trim().length > 10) {
+              parsedQuestions = parseExamTextToQuestions(rich.text, rich.flags);
             }
           } catch (xmlErr) {
             console.warn('DOCX XML rich parse fallback to mammoth:', xmlErr);
           }
-          if (!rawText) {
-            if (typeof mammoth === 'undefined') {
-              showToast('Thư viện đọc Word chưa sẵn sàng. Vui lòng thử lại sau giây lát.');
-              return;
-            }
+          // Fallback to mammoth if XML parser found 0 questions
+          if (!parsedQuestions.length && typeof mammoth !== 'undefined') {
             const result = await mammoth.extractRawText({ arrayBuffer });
-            rawText = result.value || '';
+            parsedQuestions = parseExamTextToQuestions(result.value || '', null);
           }
         } else if (nameLower.endsWith('.pdf')) {
           if (typeof pdfjsLib === 'undefined') {
@@ -2558,46 +2666,49 @@ function doPost(e) {
           }
           const arrayBuffer = await file.arrayBuffer();
           const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-          const pageTexts = [];
+          const chars = [];
+          const flagsArr = [];
+          const pushStr = (s, flag) => {
+            for (let i = 0; i < s.length; i += 1) {
+              chars.push(s[i]);
+              flagsArr.push(flag);
+            }
+          };
+
           for (let p = 1; p <= pdf.numPages; p += 1) {
             const page = await pdf.getPage(p);
             const content = await page.getTextContent();
             const styles = content.styles || {};
             const items = (content.items || [])
-              .filter(it => it && typeof it.str === 'string')
+              .filter(it => it && typeof it.str === 'string' && it.str.length > 0)
               .map(it => {
                 const x = it.transform ? it.transform[4] : 0;
                 const y = it.transform ? it.transform[5] : 0;
                 const fontKey = it.fontName || '';
                 const fontFamily = (styles[fontKey]?.fontFamily || '') + ' ' + fontKey;
                 const isBold = /bold|black|heavy|demi|\bbd\b/i.test(fontFamily);
-                return { str: it.str, x, y, isBold };
+                return { str: it.str, x, y, flag: isBold ? FLAG_BOLD : 0 };
               });
 
             items.sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
-            const lines = [];
-            let currentLine = '';
             let lastY = null;
             items.forEach(it => {
-              const token = it.str.trim() ? (it.isBold ? `${ANS_MARK_BOLD}${it.str}` : it.str) : it.str;
               if (lastY !== null && Math.abs(it.y - lastY) > 4) {
-                if (currentLine.trim()) lines.push(currentLine.trim());
-                currentLine = token;
-              } else {
-                currentLine += (currentLine && !currentLine.endsWith(' ') && !token.startsWith(' ') ? ' ' : '') + token;
+                pushStr('\n', 0);
+              } else if (chars.length && chars[chars.length - 1] !== '\n' && chars[chars.length - 1] !== ' ' && !it.str.startsWith(' ')) {
+                pushStr(' ', 0);
               }
+              pushStr(it.str, it.flag);
               lastY = it.y;
             });
-            if (currentLine.trim()) lines.push(currentLine.trim());
-            pageTexts.push(lines.join('\n'));
+            pushStr('\n\n', 0);
           }
-          rawText = pageTexts.join('\n\n');
+          parsedQuestions = parseExamTextToQuestions(chars.join(''), new Uint8Array(flagsArr));
         } else {
           showToast('Vui lòng chọn file Word (.docx) hoặc PDF (.pdf).');
           return;
         }
 
-        const parsedQuestions = parseExamTextToQuestions(rawText);
         if (!parsedQuestions.length) {
           showToast('Không tìm thấy câu hỏi trắc nghiệm A/B/C/D trong file. Hãy xem mục "Mẫu Word/PDF".');
           return;
