@@ -740,7 +740,7 @@
             <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-400/20 text-amber-300 shrink-0">
               <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
             </span>
-            <span class="text-slate-200 font-medium">Chế độ thi nghiêm túc: Khóa chuột phải, cấm sao chép &amp; rời khỏi màn hình (quá 3 lần tự động nộp bài vi phạm).</span>
+            <span class="text-slate-200 font-medium">Chế độ thi nghiêm túc: Khóa chuột phải, cấm sao chép &amp; rời khỏi màn hình (vi phạm 3 lần tự động nộp bài).</span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span id="anticheat-count-badge" class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs font-bold tabular-nums text-emerald-300">Rời trang: 0/3</span>
@@ -1095,7 +1095,7 @@ BẢNG ĐÁP ÁN
         </div>
       </div>
       <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 font-medium">
-        Không được chuyển tab, mở cửa sổ tra cứu hay thoát toàn màn hình. Nếu rời trang <strong>quá 3 lần</strong>, hệ thống sẽ tự động nộp bài và đánh dấu <strong>VI PHẠM</strong>.
+        Không được chuyển tab, mở cửa sổ tra cứu hay thoát toàn màn hình. Đủ <strong>3 lần vi phạm</strong>, hệ thống sẽ tự động nộp bài ngay lập tức và đánh dấu <strong>VI PHẠM</strong>.
       </div>
       <div class="flex justify-end">
         <button id="btn-anticheat-resume" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-1.5">
@@ -1237,6 +1237,7 @@ BẢNG ĐÁP ÁN
       editingExamId: null,
       examViolations: 0,
       lastViolationTs: 0,
+      examLeftFlag: false,
       draftQuestions: [],
       editingQuestionIdx: null,
       reviewFilter: 'all',
@@ -1588,7 +1589,8 @@ function doPost(e) {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          keepalive: true
         });
         const data = await res.json();
         return Boolean(data && data.ok);
@@ -3265,10 +3267,10 @@ function doPost(e) {
       const badge = document.getElementById('anticheat-count-badge');
       if (!badge) return;
       const c = state.examViolations || 0;
-      badge.textContent = `Rời trang: ${c}/${MAX_ALLOWED_VIOLATIONS}`;
+      badge.textContent = `Vi phạm: ${c}/${MAX_ALLOWED_VIOLATIONS}`;
       if (c === 0) {
         badge.className = 'px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs font-bold tabular-nums text-emerald-300';
-      } else if (c <= MAX_ALLOWED_VIOLATIONS) {
+      } else if (c < MAX_ALLOWED_VIOLATIONS) {
         badge.className = 'px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-xs font-bold tabular-nums text-amber-200';
       } else {
         badge.className = 'px-2.5 py-1 rounded-lg bg-rose-500/25 border border-rose-400/50 text-xs font-bold tabular-nums text-rose-200';
@@ -3278,6 +3280,7 @@ function doPost(e) {
     function enterExamLockdown() {
       state.examViolations = 0;
       state.lastViolationTs = 0;
+      state.examLeftFlag = false;
       const isStudent = state.currentUser && state.currentUser.role !== 'teacher';
       const bar = document.getElementById('anticheat-bar');
       const exitBtn = document.getElementById('btn-exit-exam');
@@ -3321,13 +3324,13 @@ function doPost(e) {
     function recordExamViolation(reason) {
       if (!isStudentExamLocked()) return;
       const now = Date.now();
-      if (now - state.lastViolationTs < 1200) return;
+      if (now - state.lastViolationTs < 350) return;
       state.lastViolationTs = now;
 
       state.examViolations += 1;
       updateAntiCheatBadge();
 
-      if (state.examViolations > MAX_ALLOWED_VIOLATIONS) {
+      if (state.examViolations >= MAX_ALLOWED_VIOLATIONS) {
         finishExam(true, true);
         return;
       }
@@ -3335,14 +3338,14 @@ function doPost(e) {
       const warnModal = document.getElementById('modal-anticheat-warn');
       const titleEl = document.getElementById('anticheat-warn-title');
       const msgEl = document.getElementById('anticheat-warn-msg');
-      const isLastWarn = state.examViolations === MAX_ALLOWED_VIOLATIONS;
-      titleEl.textContent = isLastWarn
+      const remaining = MAX_ALLOWED_VIOLATIONS - state.examViolations;
+      titleEl.textContent = remaining === 1
         ? `Cảnh báo cuối cùng (${state.examViolations}/${MAX_ALLOWED_VIOLATIONS})!`
         : `Cảnh báo rời khỏi màn hình thi (${state.examViolations}/${MAX_ALLOWED_VIOLATIONS})`;
       msgEl.textContent = `Hệ thống phát hiện em vừa ${reason}. ${
-        isLastWarn
-          ? 'Chỉ cần thoát ra ngoài thêm 1 lần nữa, bài thi sẽ tự động nộp ngay lập tức và bị đánh dấu VI PHẠM!'
-          : `Còn ${MAX_ALLOWED_VIOLATIONS - state.examViolations} lần cảnh báo trước khi hệ thống tự động nộp bài vi phạm.`
+        remaining === 1
+          ? 'Chỉ cần rời khỏi màn hình thi thêm 1 lần nữa, bài thi sẽ tự động nộp ngay lập tức và bị đánh dấu VI PHẠM!'
+          : `Còn ${remaining} lần trước khi hệ thống tự động nộp bài và đánh dấu VI PHẠM.`
       }`;
       warnModal.classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
@@ -3453,7 +3456,7 @@ function doPost(e) {
       const user = state.currentUser;
       if (!exam || !user) return;
       const violationCount = user.role !== 'teacher' ? (state.examViolations || 0) : 0;
-      const isViolated = Boolean(violated || (user.role !== 'teacher' && violationCount > MAX_ALLOWED_VIOLATIONS));
+      const isViolated = Boolean(violated || (user.role !== 'teacher' && violationCount >= MAX_ALLOWED_VIOLATIONS));
       exitExamLockdown();
 
       const total = exam.questions.length;
@@ -3508,9 +3511,9 @@ function doPost(e) {
       const violBanner = document.getElementById('result-violation-banner');
       if (isViolated) {
         praise = `Bài thi bị đánh dấu VI PHẠM`;
-        sub = `Hệ thống tự động nộp bài do rời khỏi màn hình làm bài quá ${MAX_ALLOWED_VIOLATIONS} lần (${violationCount} lần).`;
+        sub = `Hệ thống đã tự động nộp bài do rời khỏi màn hình làm bài ${violationCount}/${MAX_ALLOWED_VIOLATIONS} lần.`;
         if (violBanner) {
-          document.getElementById('result-violation-text').textContent = `Tài khoản ${user.fullName} (@${user.username}) đã rời khỏi màn hình thi ${violationCount} lần (vượt quá giới hạn ${MAX_ALLOWED_VIOLATIONS} lần). Bài thi đã được tự động nộp và đánh dấu VI PHẠM gửi về bảng điểm của giáo viên.`;
+          document.getElementById('result-violation-text').textContent = `Tài khoản ${user.fullName} (@${user.username}) đã rời khỏi màn hình thi ${violationCount}/${MAX_ALLOWED_VIOLATIONS} lần. Bài thi đã được tự động nộp và đánh dấu VI PHẠM gửi về bảng điểm của giáo viên.`;
           violBanner.classList.remove('hidden');
         }
       } else if (violBanner) {
@@ -4087,14 +4090,25 @@ function doPost(e) {
         requestExamFullscreen();
       });
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden && isStudentExamLocked()) {
-          recordExamViolation('chuyển sang tab khác hoặc ẩn trình duyệt');
+        if (!isStudentExamLocked()) return;
+        if (document.hidden) {
+          if (!state.examLeftFlag) {
+            state.examLeftFlag = true;
+            recordExamViolation('chuyển sang tab khác hoặc ẩn trình duyệt');
+          }
+        } else {
+          state.examLeftFlag = false;
         }
       });
       window.addEventListener('blur', () => {
-        if (isStudentExamLocked()) {
+        if (!isStudentExamLocked()) return;
+        if (!state.examLeftFlag) {
+          state.examLeftFlag = true;
           recordExamViolation('chuyển sang cửa sổ hoặc ứng dụng khác');
         }
+      });
+      window.addEventListener('focus', () => {
+        state.examLeftFlag = false;
       });
       document.addEventListener('fullscreenchange', () => {
         if (!document.fullscreenElement && isStudentExamLocked()) {
