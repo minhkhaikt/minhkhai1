@@ -731,10 +731,16 @@
               <h3 class="text-sm font-bold text-slate-950">2. Danh sách câu hỏi (<span id="ed-q-count">0</span>)</h3>
               <p class="text-xs text-slate-500 mt-0.5">Kiểm tra lại câu hỏi, đáp án đúng hoặc thêm câu mới trước khi lưu.</p>
             </div>
-            <button id="btn-open-q-modal" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition flex items-center gap-1.5">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              <span>Thêm câu hỏi</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-open-quick-key" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-xs transition flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Dán đáp án nhanh</span>
+              </button>
+              <button id="btn-open-q-modal" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Thêm câu hỏi</span>
+              </button>
+            </div>
           </div>
           <div id="ed-question-list" class="space-y-3"></div>
         </div>
@@ -939,11 +945,36 @@ A. Bàn ghế   B. Chạy nhảy   C. Đẹp đẽ   D. Quyển vở
 BẢNG ĐÁP ÁN
 1. B   2. B</pre>
       <p class="text-xs text-slate-500">
-        Hỗ trợ mọi kiểu ghi đáp án cuối file: <code>1. B  2. A</code>, <code>1-B, 2-A</code>, <code>Câu 1: B</code>, bảng 2 hàng (<code>Câu 1 2 3 / Đáp án B A C</code>), hoặc ghi trực tiếp <code>Đáp án: B</code> / <code>*B.</code> ngay dưới mỗi câu.
+        Tự động nhận diện đáp án từ <strong>định dạng Word</strong> (gạch chân, bôi đỏ/đổi màu chữ, tô nền highlight, hoặc in đậm duy nhất 1 đáp án), <strong>ký hiệu trực tiếp</strong> (<code>*B.</code>, <code>B. nội dung (*)</code>, <code>Đáp án: B</code>, <code>ĐA: B</code>, <code>Chọn B</code>), và <strong>bảng đáp án cuối đề</strong> (<code>1. B  2. A</code>, <code>1A 2B</code>, bảng 2 hàng, hoặc dãy <code>A, B, C, D</code>). Bạn cũng có thể bấm trực tiếp vào đáp án A/B/C/D hoặc dùng nút <strong>Dán đáp án nhanh</strong>.
       </p>
       <div class="flex justify-end gap-2 pt-1">
         <button id="btn-copy-sample-doc" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition">Sao chép mẫu</button>
         <button id="btn-ok-doc-help" type="button" class="px-4 py-2 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-xs transition">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Paste Answer Key Modal -->
+  <div id="modal-quick-key" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-950">Dán bảng đáp án nhanh</h3>
+        </div>
+        <button id="btn-close-quick-key" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        Dán chuỗi hoặc bảng đáp án theo bất kỳ kiểu nào: <code>1A 2B 3C 4D</code>, <code>1. B  2. A</code>, <code>Câu 1: C</code>, bảng copy từ Word/Excel, hoặc chỉ cần dãy chữ cái <code>A B C D A C...</code> theo thứ tự câu hỏi.
+      </p>
+      <textarea id="quick-key-input" rows="5" placeholder="Ví dụ: 1A 2C 3B 4D 5A&#10;hoặc: A, C, B, D, A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm font-mono"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-quick-key" type="button" class="px-4 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs transition">Hủy</button>
+        <button id="btn-apply-quick-key" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition">Áp dụng đáp án</button>
       </div>
     </div>
   </div>
@@ -1958,16 +1989,30 @@ function doPost(e) {
     }
 
     /* ===== WORD (.DOCX) & PDF (.PDF) EXAM PARSER ===== */
-    function parseAnswerKeyBlock(keyText) {
+    const ANS_MARK_STRONG = '«ANS_STRONG»';
+    const ANS_MARK_BOLD = '«ANS_BOLD»';
+
+    function stripAnswerMarkers(str) {
+      return String(str || '')
+        .replace(/«ANS_STRONG»|«ANS_BOLD»/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function parseAnswerKeyBlock(keyText, allowSequentialFallback = true) {
       const letterMap = { A: 0, B: 1, C: 2, D: 3 };
       const answers = new Map();
       const explanations = new Map();
-      if (!keyText || !keyText.trim()) return { answers, explanations };
+      const rawKey = String(keyText || '')
+        .replace(/«ANS_STRONG»|«ANS_BOLD»/g, '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .trim();
+      if (!rawKey) return { answers, explanations };
 
-      // Pass 1: Tabular 2-row format from Word/PDF tables (run first so "4 \n Đáp án \n B" isn't misread as "4 -> B")
-      // e.g. "Câu | 1 | 2 | 3 | 4" followed by "Đáp án | B | A | D | C" (vertical cells or horizontal rows)
-      const rawTokens = keyText
-        .replace(/[|•,;:–—\-]/g, ' ')
+      // Pass 1: Tabular 2-row format from Word/PDF tables (e.g. "Câu 1 2 3 4 / Đáp án B A D C")
+      const rawTokens = rawKey
+        .replace(/[|•,;:–—\-\t]/g, ' ')
         .split(/\s+/)
         .map(t => t.trim())
         .filter(Boolean);
@@ -1977,14 +2022,20 @@ function doPost(e) {
         if (/^\d{1,3}$/.test(rawTokens[i])) {
           const numRun = [];
           let j = i;
-          while (j < rawTokens.length && /^\d{1,3}$/.test(rawTokens[j])) {
-            numRun.push(parseInt(rawTokens[j], 10));
-            j += 1;
+          while (j < rawTokens.length) {
+            if (/^\d{1,3}$/.test(rawTokens[j])) {
+              numRun.push(parseInt(rawTokens[j], 10));
+              j += 1;
+            } else if (/^(?:câu|bài)$/i.test(rawTokens[j]) && j + 1 < rawTokens.length && /^\d{1,3}$/.test(rawTokens[j + 1])) {
+              j += 1;
+            } else {
+              break;
+            }
           }
           if (numRun.length >= 2) {
             let k = j;
             let skipped = 0;
-            while (k < rawTokens.length && skipped < 5 && !/^[A-D]$/i.test(rawTokens[k]) && !/^\d{1,3}$/.test(rawTokens[k])) {
+            while (k < rawTokens.length && skipped < 6 && !/^[A-D]$/i.test(rawTokens[k]) && !/^\d{1,3}$/.test(rawTokens[k])) {
               k += 1;
               skipped += 1;
             }
@@ -2014,11 +2065,11 @@ function doPost(e) {
       }
 
       // Pass 2: Line-by-line "Câu 1: B (Giải thích...)" or "1. B - Vì..."
-      const lines = keyText.split('\n').map(l => l.trim()).filter(Boolean);
+      const lines = rawKey.split('\n').map(l => l.trim()).filter(Boolean);
       lines.forEach(line => {
-        const singleLinePairs = line.match(/(?:^|[\s|,;•\t])(?:(?:Câu|Bài|Question)[ \t]*)?\d{1,3}[ \t]*(?:[.\-:–—)\/][ \t]*|\([ \t]*|chọn[ \t]+|là[ \t]+|đáp[ \t]+án[ \t]*[:.]?[ \t]*|[ \t]+)?[A-D](?=$|[\s|,;.()\-–—])/gi);
+        const singleLinePairs = line.match(/(?:^|[\s|,;•\t])(?:(?:Câu|Bài|Question)[ \t]*)?\d{1,3}[ \t]*(?:[.\-:–—)\/=>][ \t]*|\([ \t]*|chọn[ \t]+|là[ \t]+|(?:đáp[ \t]+án|đa)[ \t]*[:.]?[ \t]*|[ \t]+)?[A-D](?=$|[\s|,;.()\-–—])/gi);
         if (singleLinePairs && singleLinePairs.length === 1) {
-          const detailMatch = line.match(/^(?:(?:Câu|Bài|Question)[ \t]*)?(\d{1,3})[ \t]*(?:[.\-:–—)\/][ \t]*|chọn[ \t]+|là[ \t]+|đáp[ \t]+án[ \t]*[:.]?[ \t]*|[ \t]+)\(?([A-D])\)?(?:[ \t]*(?:[.\-:–—]|\()[ \t]*(.+))?$/i);
+          const detailMatch = line.match(/^(?:(?:Câu|Bài|Question)[ \t]*)?(\d{1,3})[ \t]*(?:[.\-:–—)\/=>][ \t]*|chọn[ \t]+|là[ \t]+|(?:đáp[ \t]+án|đa)[ \t]*[:.]?[ \t]*|[ \t]+)\(?([A-D])\)?(?:[ \t]*(?:[.\-:–—]|\()[ \t]*(.+))?$/i);
           if (detailMatch) {
             const num = parseInt(detailMatch[1], 10);
             const ch = detailMatch[2].toUpperCase();
@@ -2035,10 +2086,10 @@ function doPost(e) {
         }
       });
 
-      // Pass 3: Same-line paired formats ("1. B  2. A", "1-B, 2-C", "Câu 1: D", "1B 2A")
-      const sepPairRegex = /(?:^|[\s|,;•\t])(?:(?:Câu|Bài|Question)[ \t]*)?(\d{1,3})[ \t]*(?:[.\-:–—)\/][ \t]*|\([ \t]*|chọn[ \t]+|là[ \t]+|đáp[ \t]+án[ \t]*[:.]?[ \t]*)([A-D])(?=$|[\s|,;.()\-–—])/gi;
+      // Pass 3: Same-line paired formats ("1. B  2. A", "1-B, 2-C", "Câu 1: D", "1=>B")
+      const sepPairRegex = /(?:^|[\s|,;•\t])(?:(?:Câu|Bài|Question)[ \t]*)?(\d{1,3})[ \t]*(?:[.\-:–—)\/][ \t]*|=>[ \t]*|->[ \t]*|\([ \t]*|chọn[ \t]+|là[ \t]+|(?:đáp[ \t]+án|đa)[ \t]*[:.]?[ \t]*)([A-D])(?=$|[\s|,;.()\-–—])/gi;
       let m;
-      while ((m = sepPairRegex.exec(keyText)) !== null) {
+      while ((m = sepPairRegex.exec(rawKey)) !== null) {
         const num = parseInt(m[1], 10);
         const ch = m[2].toUpperCase();
         if (num > 0 && letterMap[ch] !== undefined && !answers.has(num)) {
@@ -2046,13 +2097,28 @@ function doPost(e) {
         }
       }
 
-      // Compact pairs like "1B 2A 3D" or "1 B  2 A" (uppercase A-D, same line only)
+      // Pass 4: Compact pairs like "1B 2A 3D" or "1 B  2 A"
       const compactPairRegex = /(?:^|[\s|,;•\t])(?:(?:Câu|Bài)[ \t]*)?(\d{1,3})[ \t]?([A-D])(?=$|[\s|,;.()\-–—])/g;
-      while ((m = compactPairRegex.exec(keyText)) !== null) {
+      while ((m = compactPairRegex.exec(rawKey)) !== null) {
         const num = parseInt(m[1], 10);
         const ch = m[2].toUpperCase();
         if (num > 0 && letterMap[ch] !== undefined && !answers.has(num)) {
           answers.set(num, letterMap[ch]);
+        }
+      }
+
+      // Pass 5: Bare sequential letter list (e.g. "A, B, C, D, A" or "A B C D" with no numbers)
+      if (allowSequentialFallback && answers.size === 0) {
+        const strippedHeader = rawKey.replace(/^(?:đáp\s*án(?:\s*đúng)?|key|answer)\s*[:.\-–—]?\s*/i, '').trim();
+        const letterTokens = strippedHeader
+          .replace(/[,;|•\-\/]/g, ' ')
+          .split(/\s+/)
+          .map(t => t.replace(/^[(\[]|[)\].]$/g, '').trim())
+          .filter(Boolean);
+        if (letterTokens.length >= 2 && letterTokens.every(t => /^[A-D]$/i.test(t))) {
+          letterTokens.forEach((t, idx) => {
+            answers.set(idx + 1, letterMap[t.toUpperCase()]);
+          });
         }
       }
 
@@ -2060,13 +2126,14 @@ function doPost(e) {
     }
 
     function splitBodyAndAnswerKey(cleaned) {
-      const firstOptionIdx = cleaned.search(/(?:^|\s)\*?A\s*[.)]\s+/i);
+      const plain = cleaned.replace(/«ANS_STRONG»|«ANS_BOLD»/g, '');
+      const firstOptionIdx = plain.search(/(?:^|\s)[*✓✔→]?[A-D]\s*[.):\-]\s*\S/i);
       if (firstOptionIdx < 0) {
         return { bodyText: cleaned, keyText: '' };
       }
 
       // 1. Look for explicit trailing answer-key section heading
-      const headerRegex = /(?:^|\n)[ \t]*(?:[-=*_]{2,}\s*)?(?:(?:PHẦN|MỤC)\s+[IVX0-9]+\s*[:.)\-]?\s*)?(?:BẢNG\s+ĐÁP\s+ÁN|ĐÁP\s+ÁN(?:\s+(?:ĐÚNG|CHI\s+TIẾT|THAM\s+KHẢO|TRẮC\s+NGHIỆM|ĐỀ\s+THI|BÀI\s+THI|CÁC\s+CÂU\s+HỎI))?|HƯỚNG\s+DẪN\s+CHẤM(?:\s+VÀ\s+BIỂU\s+ĐIỂM)?|BIỂU\s+ĐIỂM(?:\s+VÀ\s+ĐÁP\s+ÁN)?|ANSWER\s*KEY|KEY\s+ĐÁP\s+ÁN)[ \t]*[:\-–—.]?[ \t]*(?=\n|$|(?:Câu\s*)?\d+\s*[.\-:–—)\/\s]?\s*[A-D])/gi;
+      const headerRegex = /(?:^|\n)[ \t]*(?:[-=*_]{2,}\s*)?(?:(?:PHẦN|MỤC)\s+[IVX0-9]+\s*[:.)\-]?\s*)?(?:(?:BẢNG\s+)?ĐÁP\s+ÁN|BẢNG\s+KẾT\s+QUẢ|HƯỚNG\s+DẪN\s+CHẤM|BIỂU\s+ĐIỂM|THANG\s+ĐIỂM|ANSWER\s*KEY|KEY\s+ĐÁP\s+ÁN)[^\n]{0,45}[ \t]*(?=\n|$)/gi;
 
       const candidates = [];
       let hm;
@@ -2080,9 +2147,10 @@ function doPost(e) {
         const cand = candidates[c];
         const tail = cleaned.slice(cand.matchEnd).trim();
         if (!tail) continue;
-        const hasFullOptions = /(?:^|\s)A\s*[.)]\s+/.test(tail) && /(?:^|\s)B\s*[.)]\s+/.test(tail) && /(?:^|\s)C\s*[.)]\s+/.test(tail);
+        const tailPlain = tail.replace(/«ANS_STRONG»|«ANS_BOLD»/g, '');
+        const hasFullOptions = /(?:^|\s)A\s*[.)]\s+\S/i.test(tailPlain) && /(?:^|\s)B\s*[.)]\s+\S/i.test(tailPlain) && /(?:^|\s)C\s*[.)]\s+\S/i.test(tailPlain);
         if (hasFullOptions) continue;
-        const parsed = parseAnswerKeyBlock(tail);
+        const parsed = parseAnswerKeyBlock(tail, true);
         if (parsed.answers.size >= 1) {
           return {
             bodyText: cleaned.slice(0, cand.index).trim(),
@@ -2095,15 +2163,15 @@ function doPost(e) {
       const lines = cleaned.split('\n');
       let tailStartLine = lines.length;
       for (let li = lines.length - 1; li >= 0; li -= 1) {
-        const ln = lines[li].trim();
+        const ln = lines[li].replace(/«ANS_STRONG»|«ANS_BOLD»/g, '').trim();
         if (!ln) {
           tailStartLine = li;
           continue;
         }
-        if (/^\*?[A-D]\s*[.)]\s+\S+/i.test(ln)) break;
-        const lineKey = parseAnswerKeyBlock(ln);
-        const isCompactAnswerLine = lineKey.answers.size >= 1 && ln.length < 140;
-        const isPureTableRow = /^(?:Câu|Đáp\s*án|[\d\s|,;\-–—]+|[A-D\s|,;\-–—]+)$/i.test(ln);
+        if (/^[*✓✔→]?[A-D]\s*[.)]\s+\S+/i.test(ln)) break;
+        const lineKey = parseAnswerKeyBlock(ln, false);
+        const isCompactAnswerLine = lineKey.answers.size >= 1 && ln.length < 160;
+        const isPureTableRow = /^(?:Câu|Đáp\s*án|[\d\s|,;\-–—\t]+|[A-D\s|,;\-–—\t]+)$/i.test(ln);
         if (isCompactAnswerLine || isPureTableRow) {
           tailStartLine = li;
         } else {
@@ -2113,7 +2181,7 @@ function doPost(e) {
 
       if (tailStartLine < lines.length) {
         const tailText = lines.slice(tailStartLine).join('\n').trim();
-        const parsedTail = parseAnswerKeyBlock(tailText);
+        const parsedTail = parseAnswerKeyBlock(tailText, false);
         if (parsedTail.answers.size >= 2) {
           return {
             bodyText: lines.slice(0, tailStartLine).join('\n').trim(),
@@ -2136,11 +2204,11 @@ function doPost(e) {
 
       // Detect and separate trailing answer key section before parsing questions
       const { bodyText, keyText } = splitBodyAndAnswerKey(cleaned);
-      const trailingKey = parseAnswerKeyBlock(keyText);
+      const trailingKey = parseAnswerKeyBlock(keyText, true);
 
       // Split into question blocks using "Câu 1:", "Bài 1.", or leading "1." / "1)"
       const blocks = bodyText
-        .split(/(?=(?:^|\n)\s*(?:(?:Câu|Bài|Question)\s*\d+\s*[:.)\-]?|\d+\s*[.)]\s+))/i)
+        .split(/(?=(?:^|\n)[ \t]*(?:«ANS_STRONG»|«ANS_BOLD»)*(?:(?:Câu|Bài|Question)\s*\d+\s*[:.)\-]?|\d+\s*[.)]\s+))/i)
         .map(b => b.trim())
         .filter(Boolean);
 
@@ -2148,23 +2216,24 @@ function doPost(e) {
       const letterMap = { A: 0, B: 1, C: 2, D: 3 };
 
       blocks.forEach(block => {
-        if (!/(?:^|\s)\*?A\s*[.)]/i.test(block) || !/(?:^|\s)\*?B\s*[.)]/i.test(block)) return;
+        const plainBlock = block.replace(/«ANS_STRONG»|«ANS_BOLD»/g, '');
+        if (!/(?:^|\s)(?:[*✓✔→]|=>|->)?\(?\[?A\s*[*]?[.):\]]/i.test(plainBlock) || !/(?:^|\s)(?:[*✓✔→]|=>|->)?\(?\[?B\s*[*]?[.):\]]/i.test(plainBlock)) return;
 
         // Capture explicit question number if present (e.g., "Câu 5:" -> 5)
-        const numMatch = block.match(/^(?:(?:Câu|Bài|Question)\s*(\d+)|(\d+)\s*[.)])/i);
+        const numMatch = plainBlock.match(/^(?:(?:Câu|Bài|Question)\s*(\d+)|(\d+)\s*[.)])/i);
         const explicitNum = numMatch ? parseInt(numMatch[1] || numMatch[2], 10) : null;
 
         let explain = '';
         let working = block;
         const expMatch = working.match(/(?:Giải thích|Hướng dẫn|Lời giải)\s*[:.]\s*([\s\S]*)$/i);
         if (expMatch) {
-          explain = expMatch[1].trim().replace(/\s+/g, ' ');
+          explain = stripAnswerMarkers(expMatch[1]);
           working = working.slice(0, expMatch.index).trim();
         }
 
         let answerIdx = 0;
         let hasExplicitAns = false;
-        const ansMatch = working.match(/(?:Đáp án(?:\s+đúng)?|Key|Answer)\s*[:.]\s*([A-D])/i);
+        const ansMatch = working.match(/(?:(?:Đáp\s*án(?:\s+đúng)?|Đ\/?A|Chọn(?:\s+đáp\s*án)?|Trả\s*lời|Key|Ans(?:wer)?)\s*[:.\-–—]?\s*|(?:\n|^)\s*(?:=>|->)\s*)\(?([A-D])\)?\.?\s*$/i);
         if (ansMatch) {
           const ch = ansMatch[1].toUpperCase();
           if (letterMap[ch] !== undefined) {
@@ -2174,21 +2243,49 @@ function doPost(e) {
           working = working.slice(0, ansMatch.index).trim();
         }
 
-        const optRegex = /(?:^|\s)(\*)?([A-D])\s*[.)]\s+/g;
-        const matches = [];
+        // Match options: A., A), a., a), *B., B*., (B)., [B]., ✓ B., with optional formatting markers right before
+        const optRegex = /(?:^|[\s\t])((?:«ANS_STRONG»|«ANS_BOLD»)*)(\*|✓|✔|→|=>|->)?(?:\(([A-D])\)|\[([A-D])\]|([A-D]))(\*)?\s*([.):])(\*)?(?:\s+|(?=\S))/gi;
+        const rawMatches = [];
         let m;
         while ((m = optRegex.exec(working)) !== null) {
-          matches.push({
+          const letter = (m[3] || m[4] || m[5] || '').toUpperCase();
+          const delim = m[7] || '';
+          const wrapped = Boolean(m[3] || m[4]);
+          if (delim === ':' && !wrapped && m.index > 0 && working[m.index] !== '\n' && working[m.index] !== '\t') {
+            continue;
+          }
+          const prefixMarkers = m[1] || '';
+          rawMatches.push({
             index: m.index,
             contentStart: m.index + m[0].length,
-            star: !!m[1],
-            letter: m[2].toUpperCase()
+            letter,
+            explicitStar: Boolean(m[2] || m[6] || m[8] || wrapped),
+            hasStrongMark: prefixMarkers.includes(ANS_MARK_STRONG),
+            hasBoldMark: prefixMarkers.includes(ANS_MARK_BOLD)
           });
+        }
+
+        // Filter to the main A -> B (-> C -> D) option sequence in order
+        const matches = [];
+        const seenLetters = new Set();
+        let expectedFirstFound = false;
+        for (let r = 0; r < rawMatches.length; r += 1) {
+          const cur = rawMatches[r];
+          if (!expectedFirstFound) {
+            if (cur.letter === 'A') {
+              expectedFirstFound = true;
+              seenLetters.add('A');
+              matches.push(cur);
+            }
+          } else if (!seenLetters.has(cur.letter)) {
+            seenLetters.add(cur.letter);
+            matches.push(cur);
+          }
         }
 
         if (matches.length < 2) return;
 
-        const qTextRaw = working.slice(0, matches[0].index).trim();
+        const qTextRaw = stripAnswerMarkers(working.slice(0, matches[0].index));
         const qText = qTextRaw
           .replace(/^(?:(?:Câu|Bài|Question)\s*\d+\s*[:.)\-]?|\d+\s*[.)])\s*/i, '')
           .replace(/\s+/g, ' ')
@@ -2197,12 +2294,26 @@ function doPost(e) {
         if (!qText) return;
 
         const opts = ['', '', '', ''];
+        const strongFlags = [false, false, false, false];
+        const boldFlags = [false, false, false, false];
+
         matches.forEach((cur, i) => {
           const nextIdx = i + 1 < matches.length ? matches[i + 1].index : working.length;
           const optIdx = letterMap[cur.letter];
           if (optIdx !== undefined && !opts[optIdx]) {
-            opts[optIdx] = working.slice(cur.contentStart, nextIdx).replace(/\s+/g, ' ').trim();
-            if (cur.star && !hasExplicitAns) {
+            const rawOptSlice = working.slice(cur.contentStart, nextIdx);
+            strongFlags[optIdx] = cur.hasStrongMark || rawOptSlice.includes(ANS_MARK_STRONG);
+            boldFlags[optIdx] = cur.hasBoldMark || rawOptSlice.includes(ANS_MARK_BOLD);
+
+            let cleanOpt = stripAnswerMarkers(rawOptSlice);
+            const trailingStar = /(?:\(\s*\*\s*\)|\(\s*đúng\s*\)|\(\s*đ\s*\)|[✓✔]|\s+\*)\s*$/i;
+            const hasTrailingStar = trailingStar.test(cleanOpt);
+            if (hasTrailingStar) {
+              cleanOpt = cleanOpt.replace(trailingStar, '').trim();
+            }
+
+            opts[optIdx] = cleanOpt;
+            if ((cur.explicitStar || hasTrailingStar) && !hasExplicitAns) {
               answerIdx = optIdx;
               hasExplicitAns = true;
             }
@@ -2214,13 +2325,31 @@ function doPost(e) {
           const seqNum = questions.length + 1;
           const lookupNum = explicitNum || seqNum;
 
-          // Match with trailing answer key if no inline answer was found
+          // Priority 2: Strong Word formatting (underline, red/color, highlight) when uniquely 1 option is marked
+          if (!hasExplicitAns) {
+            const strongIdxs = strongFlags.map((v, idx) => (v ? idx : -1)).filter(idx => idx >= 0);
+            if (strongIdxs.length === 1) {
+              answerIdx = strongIdxs[0];
+              hasExplicitAns = true;
+            }
+          }
+
+          // Priority 3: Trailing answer key block
           if (!hasExplicitAns) {
             if (trailingKey.answers.has(lookupNum)) {
               answerIdx = trailingKey.answers.get(lookupNum);
               hasExplicitAns = true;
             } else if (trailingKey.answers.has(seqNum)) {
               answerIdx = trailingKey.answers.get(seqNum);
+              hasExplicitAns = true;
+            }
+          }
+
+          // Priority 4: Bold formatting ONLY when uniquely 1 option is bolded (ignores when all A/B/C/D are bold)
+          if (!hasExplicitAns) {
+            const boldIdxs = boldFlags.map((v, idx) => (v ? idx : -1)).filter(idx => idx >= 0);
+            if (boldIdxs.length === 1) {
+              answerIdx = boldIdxs[0];
               hasExplicitAns = true;
             }
           }
@@ -2242,6 +2371,160 @@ function doPost(e) {
       return questions;
     }
 
+    async function unzipEntryFromDocx(arrayBuffer, targetPath) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      let eocdOffset = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i -= 1) {
+        if (view.getUint32(i, true) === 0x06054b50) {
+          eocdOffset = i;
+          break;
+        }
+      }
+      if (eocdOffset < 0) return null;
+
+      const cdSize = view.getUint32(eocdOffset + 12, true);
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const decoder = new TextDecoder('utf-8');
+      let ptr = cdOffset;
+      const cdEnd = cdOffset + cdSize;
+
+      while (ptr + 46 <= cdEnd) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const compression = view.getUint16(ptr + 10, true);
+        const compSize = view.getUint32(ptr + 20, true);
+        const nameLen = view.getUint16(ptr + 28, true);
+        const extraLen = view.getUint16(ptr + 30, true);
+        const commentLen = view.getUint16(ptr + 32, true);
+        const localHeaderOffset = view.getUint32(ptr + 42, true);
+        const fileName = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+
+        if (fileName === targetPath) {
+          const lhNameLen = view.getUint16(localHeaderOffset + 26, true);
+          const lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+          const dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+          const compressed = bytes.subarray(dataStart, dataStart + compSize);
+          if (compression === 0) {
+            return decoder.decode(compressed);
+          }
+          if (compression === 8 && typeof DecompressionStream !== 'undefined') {
+            const ds = new DecompressionStream('deflate-raw');
+            const writer = ds.writable.getWriter();
+            writer.write(compressed);
+            writer.close();
+            const outBuf = await new Response(ds.readable).arrayBuffer();
+            return decoder.decode(outBuf);
+          }
+          return null;
+        }
+        ptr += 46 + nameLen + extraLen + commentLen;
+      }
+      return null;
+    }
+
+    function isDistinctHighlightColor(hexVal) {
+      const v = String(hexVal || '').replace(/^#/, '').trim().toUpperCase();
+      if (!v || v === 'AUTO' || v === 'NONE' || v === 'FFFFFF' || v === 'FFF') return false;
+      if (/^[0-9A-F]{6}$/.test(v)) {
+        const r = parseInt(v.slice(0, 2), 16);
+        const g = parseInt(v.slice(2, 4), 16);
+        const b = parseInt(v.slice(4, 6), 16);
+        const maxDiff = Math.max(Math.abs(r - g), Math.abs(g - b), Math.abs(r - b));
+        if (maxDiff < 28 && r < 95 && g < 95 && b < 95) return false;
+        return true;
+      }
+      return false;
+    }
+
+    async function extractDocxWithAnswerMarkers(arrayBuffer) {
+      const xmlStr = await unzipEntryFromDocx(arrayBuffer, 'word/document.xml');
+      if (!xmlStr) return null;
+
+      const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+      if (doc.querySelector('parsererror')) return null;
+
+      const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      const body = doc.getElementsByTagNameNS(W_NS, 'body')[0] || doc.documentElement;
+
+      const extractParagraph = (pNode) => {
+        const runs = Array.from(pNode.getElementsByTagNameNS(W_NS, 'r'));
+        let out = '';
+        runs.forEach(r => {
+          let runText = '';
+          for (let ci = 0; ci < r.childNodes.length; ci += 1) {
+            const ch = r.childNodes[ci];
+            const ln = ch.localName || '';
+            if (ln === 't') runText += ch.textContent || '';
+            else if (ln === 'tab') runText += '\t';
+            else if (ln === 'br' || ln === 'cr') runText += '\n';
+          }
+          if (!runText) return;
+
+          const rPr = r.getElementsByTagNameNS(W_NS, 'rPr')[0];
+          let isStrong = false;
+          let isBold = false;
+          if (rPr) {
+            const uEl = rPr.getElementsByTagNameNS(W_NS, 'u')[0];
+            if (uEl) {
+              const uVal = (uEl.getAttribute('w:val') || uEl.getAttribute('val') || 'single').toLowerCase();
+              if (uVal !== 'none') isStrong = true;
+            }
+            const colEl = rPr.getElementsByTagNameNS(W_NS, 'color')[0];
+            if (colEl) {
+              const cVal = colEl.getAttribute('w:val') || colEl.getAttribute('val') || '';
+              if (isDistinctHighlightColor(cVal)) isStrong = true;
+            }
+            const hlEl = rPr.getElementsByTagNameNS(W_NS, 'highlight')[0];
+            if (hlEl) {
+              const hVal = (hlEl.getAttribute('w:val') || hlEl.getAttribute('val') || '').toLowerCase();
+              if (hVal && hVal !== 'none') isStrong = true;
+            }
+            const shdEl = rPr.getElementsByTagNameNS(W_NS, 'shd')[0];
+            if (shdEl) {
+              const fill = shdEl.getAttribute('w:fill') || shdEl.getAttribute('fill') || '';
+              if (isDistinctHighlightColor(fill)) isStrong = true;
+            }
+            const bEl = rPr.getElementsByTagNameNS(W_NS, 'b')[0];
+            if (bEl) {
+              const bVal = (bEl.getAttribute('w:val') || bEl.getAttribute('val') || 'true').toLowerCase();
+              if (bVal !== '0' && bVal !== 'false') isBold = true;
+            }
+          }
+
+          if (runText.trim()) {
+            const leadingSpace = runText.match(/^\s*/)[0];
+            const rest = runText.slice(leadingSpace.length);
+            const marker = isStrong ? ANS_MARK_STRONG : (isBold ? ANS_MARK_BOLD : '');
+            out += leadingSpace + marker + rest;
+          } else {
+            out += runText;
+          }
+        });
+        return out.replace(/[ \t]+\n/g, '\n').trim();
+      };
+
+      const lines = [];
+      for (let i = 0; i < body.childNodes.length; i += 1) {
+        const node = body.childNodes[i];
+        const ln = node.localName || '';
+        if (ln === 'p') {
+          const pText = extractParagraph(node);
+          if (pText) lines.push(pText);
+        } else if (ln === 'tbl') {
+          const rows = Array.from(node.getElementsByTagNameNS(W_NS, 'tr'));
+          rows.forEach(tr => {
+            const cells = Array.from(tr.getElementsByTagNameNS(W_NS, 'tc')).map(tc => {
+              const ps = Array.from(tc.getElementsByTagNameNS(W_NS, 'p')).map(extractParagraph).filter(Boolean);
+              return ps.join(' ');
+            });
+            const rowStr = cells.join('\t').trim();
+            if (rowStr) lines.push(rowStr);
+          });
+        }
+      }
+      return lines.join('\n');
+    }
+
     async function handleImportDocOrPdf(file) {
       if (!file) return;
       const nameLower = file.name.toLowerCase();
@@ -2251,13 +2534,23 @@ function doPost(e) {
       try {
         let rawText = '';
         if (nameLower.endsWith('.docx')) {
-          if (typeof mammoth === 'undefined') {
-            showToast('Thư viện đọc Word chưa sẵn sàng. Vui lòng thử lại sau giây lát.');
-            return;
-          }
           const arrayBuffer = await file.arrayBuffer();
-          const result = await mammoth.extractRawText({ arrayBuffer });
-          rawText = result.value || '';
+          try {
+            const richText = await extractDocxWithAnswerMarkers(arrayBuffer);
+            if (richText && richText.trim().length > 20) {
+              rawText = richText;
+            }
+          } catch (xmlErr) {
+            console.warn('DOCX XML rich parse fallback to mammoth:', xmlErr);
+          }
+          if (!rawText) {
+            if (typeof mammoth === 'undefined') {
+              showToast('Thư viện đọc Word chưa sẵn sàng. Vui lòng thử lại sau giây lát.');
+              return;
+            }
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            rawText = result.value || '';
+          }
         } else if (nameLower.endsWith('.pdf')) {
           if (typeof pdfjsLib === 'undefined') {
             showToast('Thư viện đọc PDF chưa sẵn sàng. Vui lòng thử lại sau giây lát.');
@@ -2269,20 +2562,33 @@ function doPost(e) {
           for (let p = 1; p <= pdf.numPages; p += 1) {
             const page = await pdf.getPage(p);
             const content = await page.getTextContent();
-            let lastY = null;
-            let line = '';
+            const styles = content.styles || {};
+            const items = (content.items || [])
+              .filter(it => it && typeof it.str === 'string')
+              .map(it => {
+                const x = it.transform ? it.transform[4] : 0;
+                const y = it.transform ? it.transform[5] : 0;
+                const fontKey = it.fontName || '';
+                const fontFamily = (styles[fontKey]?.fontFamily || '') + ' ' + fontKey;
+                const isBold = /bold|black|heavy|demi|\bbd\b/i.test(fontFamily);
+                return { str: it.str, x, y, isBold };
+              });
+
+            items.sort((a, b) => (Math.abs(b.y - a.y) > 4 ? b.y - a.y : a.x - b.x));
             const lines = [];
-            content.items.forEach(item => {
-              const y = item.transform ? Math.round(item.transform[5]) : null;
-              if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
-                lines.push(line.trim());
-                line = item.str;
+            let currentLine = '';
+            let lastY = null;
+            items.forEach(it => {
+              const token = it.str.trim() ? (it.isBold ? `${ANS_MARK_BOLD}${it.str}` : it.str) : it.str;
+              if (lastY !== null && Math.abs(it.y - lastY) > 4) {
+                if (currentLine.trim()) lines.push(currentLine.trim());
+                currentLine = token;
               } else {
-                line += (line && !line.endsWith(' ') ? ' ' : '') + item.str;
+                currentLine += (currentLine && !currentLine.endsWith(' ') && !token.startsWith(' ') ? ' ' : '') + token;
               }
-              lastY = y;
+              lastY = it.y;
             });
-            if (line.trim()) lines.push(line.trim());
+            if (currentLine.trim()) lines.push(currentLine.trim());
             pageTexts.push(lines.join('\n'));
           }
           rawText = pageTexts.join('\n\n');
@@ -3216,11 +3522,11 @@ function doPost(e) {
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
             ${q.options.map((opt, oIdx) => `
-              <div class="px-2.5 py-1.5 rounded-lg border ${
-                oIdx === q.answer ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold' : 'bg-white border-slate-200 text-slate-600'
+              <button type="button" data-quick-ans-q="${idx}" data-quick-ans-opt="${oIdx}" title="Bấm để chọn làm đáp án đúng" class="ed-quick-ans-btn text-left px-2.5 py-1.5 rounded-lg border transition cursor-pointer ${
+                oIdx === q.answer ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-semibold ring-1 ring-emerald-200' : 'bg-white border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-slate-600'
               }">
                 <span class="font-bold mr-1">${letters[oIdx]}.</span> ${escapeHtml(opt)}
-              </div>
+              </button>
             `).join('')}
           </div>
           ${q.explain ? `<div class="text-xs text-slate-500"><strong>Giải thích:</strong> ${escapeHtml(q.explain)}</div>` : ''}
@@ -4196,6 +4502,17 @@ function doPost(e) {
       document.getElementById('btn-editor-save').addEventListener('click', saveEditorExam);
       document.getElementById('btn-open-q-modal').addEventListener('click', () => openQuestionModal(null));
       document.getElementById('ed-question-list').addEventListener('click', (e) => {
+        const ansBtn = e.target.closest('.ed-quick-ans-btn');
+        if (ansBtn) {
+          const qIdx = Number(ansBtn.getAttribute('data-quick-ans-q'));
+          const optIdx = Number(ansBtn.getAttribute('data-quick-ans-opt'));
+          if (state.draftQuestions[qIdx]) {
+            state.draftQuestions[qIdx].answer = optIdx;
+            state.draftQuestions[qIdx].autoMatched = true;
+            renderEditorQuestions();
+          }
+          return;
+        }
         const editBtn = e.target.closest('.ed-q-edit-btn');
         if (editBtn) { openQuestionModal(Number(editBtn.getAttribute('data-ed-q'))); return; }
         const delBtn = e.target.closest('.ed-q-del-btn');
@@ -4204,6 +4521,49 @@ function doPost(e) {
           renderEditorQuestions();
           showToast('Đã xóa câu hỏi khỏi đề.');
         }
+      });
+
+      // Quick Paste Answer Key Modal
+      const quickKeyModal = document.getElementById('modal-quick-key');
+      const quickKeyInput = document.getElementById('quick-key-input');
+      const closeQuickKey = () => quickKeyModal.classList.add('hidden');
+      document.getElementById('btn-open-quick-key').addEventListener('click', () => {
+        if (!state.draftQuestions.length) {
+          showToast('Chưa có câu hỏi nào để ghép đáp án.');
+          return;
+        }
+        quickKeyInput.value = '';
+        quickKeyModal.classList.remove('hidden');
+        setTimeout(() => quickKeyInput.focus(), 50);
+      });
+      document.getElementById('btn-close-quick-key').addEventListener('click', closeQuickKey);
+      document.getElementById('btn-cancel-quick-key').addEventListener('click', closeQuickKey);
+      document.getElementById('btn-apply-quick-key').addEventListener('click', () => {
+        const raw = quickKeyInput.value.trim();
+        if (!raw) {
+          showToast('Vui lòng dán chuỗi hoặc bảng đáp án.');
+          return;
+        }
+        const parsed = parseAnswerKeyBlock(raw, true);
+        if (!parsed.answers.size) {
+          showToast('Không nhận diện được đáp án nào. Hãy thử dạng "1A 2B 3C" hoặc "A, B, C".');
+          return;
+        }
+        let applied = 0;
+        state.draftQuestions.forEach((q, idx) => {
+          const num = idx + 1;
+          if (parsed.answers.has(num)) {
+            q.answer = parsed.answers.get(num);
+            q.autoMatched = true;
+            if (!q.explain && parsed.explanations.has(num)) {
+              q.explain = parsed.explanations.get(num);
+            }
+            applied += 1;
+          }
+        });
+        renderEditorQuestions();
+        closeQuickKey();
+        showToast(`Đã tự động khớp đáp án cho ${applied}/${state.draftQuestions.length} câu hỏi!`);
       });
 
       // Question Modal
