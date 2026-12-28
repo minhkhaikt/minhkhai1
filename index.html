@@ -79,6 +79,12 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    body.exam-lockdown-active {
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col text-scale-md">
@@ -728,6 +734,23 @@
 
       <!-- ==================== 3. VIEW: EXAM WORKSPACE ==================== -->
       <section id="view-exam" class="hidden space-y-5 fade-in">
+        <!-- Anti-Cheat Status Bar (Students only) -->
+        <div id="anticheat-bar" class="hidden rounded-2xl bg-slate-950 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-sm border border-slate-800">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-400/20 text-amber-300 shrink-0">
+              <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="text-slate-200 font-medium">Chế độ thi nghiêm túc: Khóa chuột phải, cấm sao chép &amp; rời khỏi màn hình (quá 3 lần tự động nộp bài vi phạm).</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="anticheat-count-badge" class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs font-bold tabular-nums text-emerald-300">Rời trang: 0/3</span>
+            <button id="btn-reenter-fullscreen" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition inline-flex items-center gap-1">
+              <i data-lucide="maximize-2" class="w-3 h-3"></i>
+              <span>Toàn màn hình</span>
+            </button>
+          </div>
+        </div>
+
         <div class="card-luxe rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <button id="btn-exit-exam" type="button" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0" title="Quay lại">
@@ -811,6 +834,15 @@
 
       <!-- ==================== 4. VIEW: RESULT & REVIEW ==================== -->
       <section id="view-result" class="hidden space-y-6 fade-in">
+        <div id="result-violation-banner" class="hidden rounded-2xl bg-rose-50 border-2 border-rose-300 p-4 sm:p-5 flex items-start gap-3 text-rose-900 shadow-xs">
+          <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm sm:text-base font-extrabold text-rose-950">Bài thi bị đánh dấu VI PHẠM QUY CHẾ</h3>
+            <p id="result-violation-text" class="text-xs sm:text-sm text-rose-800 leading-relaxed"></p>
+          </div>
+        </div>
         <div class="hero-obsidian rounded-3xl p-6 sm:p-8 text-white flex flex-col md:flex-row items-center gap-7">
           <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
             <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
@@ -1050,6 +1082,30 @@ BẢNG ĐÁP ÁN
     </div>
   </div>
 
+  <!-- Anti-Cheat Violation Warning Modal -->
+  <div id="modal-anticheat-warn" class="hidden fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border-2 border-rose-300 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="space-y-1">
+          <h3 id="anticheat-warn-title" class="text-base font-extrabold text-rose-700">Cảnh báo rời khỏi màn hình thi!</h3>
+          <p id="anticheat-warn-msg" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 font-medium">
+        Không được chuyển tab, mở cửa sổ tra cứu hay thoát toàn màn hình. Nếu rời trang <strong>quá 3 lần</strong>, hệ thống sẽ tự động nộp bài và đánh dấu <strong>VI PHẠM</strong>.
+      </div>
+      <div class="flex justify-end">
+        <button id="btn-anticheat-resume" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm transition inline-flex items-center justify-center gap-1.5">
+          <i data-lucide="maximize-2" class="w-4 h-4"></i>
+          <span>Tôi đã hiểu — Quay lại làm bài</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirmation Modal -->
   <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
@@ -1179,6 +1235,8 @@ BẢNG ĐÁP ÁN
       classNameFilter: 'all',
       classSearch: '',
       editingExamId: null,
+      examViolations: 0,
+      lastViolationTs: 0,
       draftQuestions: [],
       editingQuestionIdx: null,
       reviewFilter: 'all',
@@ -1671,7 +1729,9 @@ function doPost(e) {
             total: item.total,
             score: item.score,
             elapsedSec: item.elapsedSec || 0,
-            completedAt: item.completedAt || ''
+            completedAt: item.completedAt || '',
+            violated: Boolean(item.violated) || /\[VI PHẠM\]/i.test(String(item.title || '')),
+            violationCount: Number(item.violationCount || 0)
           });
         });
       });
@@ -1696,7 +1756,10 @@ function doPost(e) {
         'Số câu đúng': `${r.correct}/${r.total}`,
         'Điểm (/10)': Number(r.score),
         'Thời gian làm': formatTime(r.elapsedSec || 0),
-        'Thời điểm nộp': r.completedAt || 'Trong phiên hiện tại'
+        'Thời điểm nộp': r.completedAt || 'Trong phiên hiện tại',
+        'Trạng thái thi': r.violated
+          ? `VI PHẠM (tự nộp${r.violationCount ? ` - ${r.violationCount} lần rời trang` : ''})`
+          : (r.violationCount > 0 ? `Cảnh báo (${r.violationCount} lần rời trang)` : 'Bình thường')
       }));
 
       if (typeof XLSX === 'undefined') {
@@ -2710,6 +2773,7 @@ function doPost(e) {
             scoreSum: 0,
             bestScore: 0,
             elapsedSum: 0,
+            violatedCount: 0,
             lastCompletedAt: r.completedAt || ''
           });
         }
@@ -2719,6 +2783,7 @@ function doPost(e) {
         st.scoreSum += sc;
         st.bestScore = Math.max(st.bestScore, sc);
         st.elapsedSum += Number(r.elapsedSec || 0);
+        if (r.violated || /\[VI PHẠM\]/i.test(String(r.title || ''))) st.violatedCount += 1;
         if (!st.lastCompletedAt && r.completedAt) st.lastCompletedAt = r.completedAt;
       });
 
@@ -2894,7 +2959,10 @@ function doPost(e) {
                 <tr class="hover:bg-slate-50/70 transition ${rank <= 3 ? 'bg-slate-50/40' : ''}">
                   <td class="py-3 pr-3 text-center">${rankBadge}</td>
                   <td class="py-3 px-3">
-                    <div class="font-bold text-slate-950">${escapeHtml(st.studentName)}</div>
+                    <div class="font-bold text-slate-950 flex flex-wrap items-center gap-1.5">
+                      <span>${escapeHtml(st.studentName)}</span>
+                      ${st.violatedCount > 0 ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-700 text-[10px] font-extrabold">VI PHẠM (${st.violatedCount})</span>` : ''}
+                    </div>
                     <div class="text-[11px] text-slate-400">@${escapeHtml(st.username)}</div>
                   </td>
                   <td class="py-3 px-3 text-center font-semibold text-slate-700">${st.className ? `Lớp ${escapeHtml(st.className)}` : `Lớp ${st.grade}`}</td>
@@ -3172,6 +3240,114 @@ function doPost(e) {
       startExam(examId);
     }
 
+    const MAX_ALLOWED_VIOLATIONS = 3;
+
+    function isStudentExamLocked() {
+      return Boolean(
+        state.view === 'exam' &&
+        state.activeExam &&
+        state.currentUser &&
+        state.currentUser.role !== 'teacher'
+      );
+    }
+
+    function requestExamFullscreen() {
+      try {
+        const el = document.documentElement;
+        if (el && el.requestFullscreen && !document.fullscreenElement) {
+          const p = el.requestFullscreen();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function updateAntiCheatBadge() {
+      const badge = document.getElementById('anticheat-count-badge');
+      if (!badge) return;
+      const c = state.examViolations || 0;
+      badge.textContent = `Rời trang: ${c}/${MAX_ALLOWED_VIOLATIONS}`;
+      if (c === 0) {
+        badge.className = 'px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-xs font-bold tabular-nums text-emerald-300';
+      } else if (c <= MAX_ALLOWED_VIOLATIONS) {
+        badge.className = 'px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/40 text-xs font-bold tabular-nums text-amber-200';
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-lg bg-rose-500/25 border border-rose-400/50 text-xs font-bold tabular-nums text-rose-200';
+      }
+    }
+
+    function enterExamLockdown() {
+      state.examViolations = 0;
+      state.lastViolationTs = 0;
+      const isStudent = state.currentUser && state.currentUser.role !== 'teacher';
+      const bar = document.getElementById('anticheat-bar');
+      const exitBtn = document.getElementById('btn-exit-exam');
+      const logoutBtn = document.getElementById('btn-logout');
+      const profileBtn = document.getElementById('btn-open-profile');
+      if (isStudent) {
+        document.body.classList.add('exam-lockdown-active');
+        if (bar) bar.classList.remove('hidden');
+        if (exitBtn) exitBtn.classList.add('hidden');
+        if (logoutBtn) logoutBtn.classList.add('hidden');
+        if (profileBtn) profileBtn.classList.add('pointer-events-none', 'opacity-75');
+        updateAntiCheatBadge();
+        requestExamFullscreen();
+      } else {
+        document.body.classList.remove('exam-lockdown-active');
+        if (bar) bar.classList.add('hidden');
+        if (exitBtn) exitBtn.classList.remove('hidden');
+        if (logoutBtn) logoutBtn.classList.remove('hidden');
+        if (profileBtn) profileBtn.classList.remove('pointer-events-none', 'opacity-75');
+      }
+    }
+
+    function exitExamLockdown() {
+      document.body.classList.remove('exam-lockdown-active');
+      const warnModal = document.getElementById('modal-anticheat-warn');
+      if (warnModal) warnModal.classList.add('hidden');
+      const exitBtn = document.getElementById('btn-exit-exam');
+      const logoutBtn = document.getElementById('btn-logout');
+      const profileBtn = document.getElementById('btn-open-profile');
+      if (exitBtn) exitBtn.classList.remove('hidden');
+      if (logoutBtn) logoutBtn.classList.remove('hidden');
+      if (profileBtn) profileBtn.classList.remove('pointer-events-none', 'opacity-75');
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          const p = document.exitFullscreen();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function recordExamViolation(reason) {
+      if (!isStudentExamLocked()) return;
+      const now = Date.now();
+      if (now - state.lastViolationTs < 1200) return;
+      state.lastViolationTs = now;
+
+      state.examViolations += 1;
+      updateAntiCheatBadge();
+
+      if (state.examViolations > MAX_ALLOWED_VIOLATIONS) {
+        finishExam(true, true);
+        return;
+      }
+
+      const warnModal = document.getElementById('modal-anticheat-warn');
+      const titleEl = document.getElementById('anticheat-warn-title');
+      const msgEl = document.getElementById('anticheat-warn-msg');
+      const isLastWarn = state.examViolations === MAX_ALLOWED_VIOLATIONS;
+      titleEl.textContent = isLastWarn
+        ? `Cảnh báo cuối cùng (${state.examViolations}/${MAX_ALLOWED_VIOLATIONS})!`
+        : `Cảnh báo rời khỏi màn hình thi (${state.examViolations}/${MAX_ALLOWED_VIOLATIONS})`;
+      msgEl.textContent = `Hệ thống phát hiện em vừa ${reason}. ${
+        isLastWarn
+          ? 'Chỉ cần thoát ra ngoài thêm 1 lần nữa, bài thi sẽ tự động nộp ngay lập tức và bị đánh dấu VI PHẠM!'
+          : `Còn ${MAX_ALLOWED_VIOLATIONS - state.examViolations} lần cảnh báo trước khi hệ thống tự động nộp bài vi phạm.`
+      }`;
+      warnModal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
     function startExam(examId) {
       const sourceExam = state.exams.find(e => e.id === examId);
       if (!sourceExam) return;
@@ -3201,6 +3377,7 @@ function doPost(e) {
       }, 1000);
 
       showView('exam');
+      enterExamLockdown();
       renderQuestion();
     }
 
@@ -3270,11 +3447,14 @@ function doPost(e) {
       }).join('');
     }
 
-    function finishExam(autoSubmitted = false) {
+    function finishExam(autoSubmitted = false, violated = false) {
       stopTimer();
       const exam = state.activeExam;
       const user = state.currentUser;
       if (!exam || !user) return;
+      const violationCount = user.role !== 'teacher' ? (state.examViolations || 0) : 0;
+      const isViolated = Boolean(violated || (user.role !== 'teacher' && violationCount > MAX_ALLOWED_VIOLATIONS));
+      exitExamLockdown();
 
       const total = exam.questions.length;
       let correct = 0;
@@ -3289,7 +3469,7 @@ function doPost(e) {
         examId: exam.id,
         studentName: user.fullName,
         username: user.username,
-        title: exam.title,
+        title: isViolated ? `${exam.title} [VI PHẠM]` : exam.title,
         subject: exam.subject,
         grade: exam.grade,
         className: getDisplayClassName(user),
@@ -3297,7 +3477,9 @@ function doPost(e) {
         correct,
         total,
         elapsedSec: elapsed,
-        completedAt: nowStr
+        completedAt: nowStr,
+        violated: isViolated,
+        violationCount
       };
       state.lastSubmission = submissionRecord;
 
@@ -3321,6 +3503,18 @@ function doPost(e) {
       } else {
         praise = `Cần ôn tập thêm, ${user.fullName}`;
         sub = 'Xem chi tiết lời giải từng câu bên dưới để củng cố kiến thức.';
+      }
+
+      const violBanner = document.getElementById('result-violation-banner');
+      if (isViolated) {
+        praise = `Bài thi bị đánh dấu VI PHẠM`;
+        sub = `Hệ thống tự động nộp bài do rời khỏi màn hình làm bài quá ${MAX_ALLOWED_VIOLATIONS} lần (${violationCount} lần).`;
+        if (violBanner) {
+          document.getElementById('result-violation-text').textContent = `Tài khoản ${user.fullName} (@${user.username}) đã rời khỏi màn hình thi ${violationCount} lần (vượt quá giới hạn ${MAX_ALLOWED_VIOLATIONS} lần). Bài thi đã được tự động nộp và đánh dấu VI PHẠM gửi về bảng điểm của giáo viên.`;
+          violBanner.classList.remove('hidden');
+        }
+      } else if (violBanner) {
+        violBanner.classList.add('hidden');
       }
 
       document.getElementById('result-praise').textContent = praise;
@@ -3884,6 +4078,60 @@ function doPost(e) {
         saveStorage();
         renderStudentDashboard();
         closeProfile();
+      });
+
+      // Anti-Cheat lockdown listeners (active only during student exam)
+      document.getElementById('btn-reenter-fullscreen').addEventListener('click', requestExamFullscreen);
+      document.getElementById('btn-anticheat-resume').addEventListener('click', () => {
+        document.getElementById('modal-anticheat-warn').classList.add('hidden');
+        requestExamFullscreen();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && isStudentExamLocked()) {
+          recordExamViolation('chuyển sang tab khác hoặc ẩn trình duyệt');
+        }
+      });
+      window.addEventListener('blur', () => {
+        if (isStudentExamLocked()) {
+          recordExamViolation('chuyển sang cửa sổ hoặc ứng dụng khác');
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && isStudentExamLocked()) {
+          recordExamViolation('thoát khỏi chế độ toàn màn hình');
+        }
+      });
+      document.addEventListener('contextmenu', (e) => {
+        if (isStudentExamLocked()) {
+          e.preventDefault();
+          showToast('Đã khóa chuột phải trong lúc làm bài thi!');
+        }
+      });
+      ['copy', 'cut', 'paste', 'selectstart', 'dragstart'].forEach(evtName => {
+        document.addEventListener(evtName, (e) => {
+          if (isStudentExamLocked()) e.preventDefault();
+        });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (!isStudentExamLocked()) return;
+        const k = (e.key || '').toLowerCase();
+        const ctrl = e.ctrlKey || e.metaKey;
+        const blocked =
+          e.key === 'F12' ||
+          (ctrl && e.shiftKey && ['i', 'j', 'c'].includes(k)) ||
+          (ctrl && ['c', 'v', 'x', 'a', 'u', 's', 'p', 'f', 't', 'n', 'l', 'k'].includes(k)) ||
+          (e.altKey && k === 'd');
+        if (blocked) {
+          e.preventDefault();
+          e.stopPropagation();
+          showToast('Phím tắt này bị khóa trong lúc làm bài thi!');
+        }
+      }, true);
+      window.addEventListener('beforeunload', (e) => {
+        if (isStudentExamLocked()) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
       });
 
       // Exam controls
