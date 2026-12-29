@@ -3932,8 +3932,14 @@ function doPost(e) {
 
     function handleSessionKicked() {
       stopSessionGuard();
-      const wasInExam = Boolean(state.view === 'exam' && state.activeExam && state.currentUser && state.currentUser.role !== 'teacher');
-      if (wasInExam) {
+      const wasInOfficialExam = Boolean(
+        state.view === 'exam' &&
+        state.activeExam &&
+        state.currentUser &&
+        state.currentUser.role !== 'teacher' &&
+        isOfficialTestExam(state.activeExam)
+      );
+      if (wasInOfficialExam) {
         finishExam(true, true, 'Tài khoản vừa đăng nhập ở một thiết bị khác. Hệ thống đã tự động nộp bài và đánh dấu VI PHẠM.');
       }
       stopTimer();
@@ -4007,7 +4013,8 @@ function doPost(e) {
         state.view === 'exam' &&
         state.activeExam &&
         state.currentUser &&
-        state.currentUser.role !== 'teacher'
+        state.currentUser.role !== 'teacher' &&
+        isOfficialTestExam(state.activeExam)
       );
     }
 
@@ -4039,12 +4046,17 @@ function doPost(e) {
       state.examViolations = 0;
       state.lastViolationTs = 0;
       state.examLeftFlag = false;
-      const isStudent = state.currentUser && state.currentUser.role !== 'teacher';
+      const shouldLockdown = Boolean(
+        state.currentUser &&
+        state.currentUser.role !== 'teacher' &&
+        state.activeExam &&
+        isOfficialTestExam(state.activeExam)
+      );
       const bar = document.getElementById('anticheat-bar');
       const exitBtn = document.getElementById('btn-exit-exam');
       const logoutBtn = document.getElementById('btn-logout');
       const profileBtn = document.getElementById('btn-open-profile');
-      if (isStudent) {
+      if (shouldLockdown) {
         document.body.classList.add('exam-lockdown-active');
         if (bar) bar.classList.remove('hidden');
         if (exitBtn) exitBtn.classList.add('hidden');
@@ -4236,8 +4248,9 @@ function doPost(e) {
       const exam = state.activeExam;
       const user = state.currentUser;
       if (!exam || !user) return;
-      const violationCount = user.role !== 'teacher' ? (state.examViolations || 0) : 0;
-      const isViolated = Boolean(violated || (user.role !== 'teacher' && violationCount >= MAX_ALLOWED_VIOLATIONS));
+      const isOfficial = isOfficialTestExam(exam);
+      const violationCount = (user.role !== 'teacher' && isOfficial) ? (state.examViolations || 0) : 0;
+      const isViolated = Boolean(isOfficial && (violated || (user.role !== 'teacher' && violationCount >= MAX_ALLOWED_VIOLATIONS)));
       exitExamLockdown();
 
       const total = exam.questions.length;
