@@ -1511,6 +1511,7 @@ BẢNG ĐÁP ÁN
     const DEFAULT_SHEETS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxmQ2WOHmwCVbMoLox-dMgQcn4KhVnaWWk6lnJ-cXX_R7eH_CJ936lzvtaOztskZ7Ni/exec';
 
     const GOOGLE_APPS_SCRIPT_CODE = `// MinhKhaiTest Primary - Google Sheets Database API (Code.gs)
+// Hỗ trợ: Khóa 1 thiết bị (activeSession), Phân lớp (className), Mật khẩu đề (examPassword), Lịch thi & Chống gian lận
 function getOrCreateSheet(ss, name, headers) {
   var sheet = ss.getSheetByName(name);
   if (!sheet) {
@@ -1520,6 +1521,15 @@ function getOrCreateSheet(ss, name, headers) {
   } else if (sheet.getLastRow() === 0) {
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  } else {
+    // Tự động bổ sung các cột mới nếu bảng đã tồn tại từ phiên bản cũ
+    var lastCol = Math.max(sheet.getLastColumn(), 1);
+    var existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+    if (existing.length < headers.length) {
+      for (var h = existing.length; h < headers.length; h++) {
+        sheet.getRange(1, h + 1).setValue(headers[h]).setFontWeight('bold');
+      }
+    }
   }
   return sheet;
 }
@@ -1553,10 +1563,33 @@ function doGet(e) {
     if (action === 'ping') {
       return jsonOut({ ok: true, message: 'MinhKhaiTest Google Sheets API connected' });
     }
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var accSheet = getOrCreateSheet(ss, 'Accounts', ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'updatedAt', 'className']);
-    var examSheet = getOrCreateSheet(ss, 'Exams', ['id', 'grade', 'subject', 'title', 'durationMin', 'difficulty', 'shuffleQuestions', 'shuffleOptions', 'questionsJson', 'updatedAt', 'examPassword']);
-    var resSheet = getOrCreateSheet(ss, 'Results', ['completedAt', 'studentName', 'username', 'grade', 'subject', 'title', 'score', 'correct', 'total', 'elapsedSec', 'examId']);
+    var accHeaders = ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'updatedAt', 'className', 'activeSession'];
+    var examHeaders = ['id', 'grade', 'subject', 'title', 'durationMin', 'difficulty', 'shuffleQuestions', 'shuffleOptions', 'questionsJson', 'updatedAt', 'examPassword'];
+    var resHeaders = ['completedAt', 'studentName', 'username', 'grade', 'subject', 'title', 'score', 'correct', 'total', 'elapsedSec', 'examId'];
+
+    // Kiểm tra nhanh phiên đăng nhập 1 thiết bị (gọi định kỳ mỗi 12 giây)
+    if (action === 'checkSession') {
+      var targetUser = String((e && e.parameter && e.parameter.username) || '').trim().toLowerCase();
+      if (!targetUser) return jsonOut({ ok: false, error: 'Missing username' });
+      var accSheetCheck = getOrCreateSheet(ss, 'Accounts', accHeaders);
+      var valsCheck = accSheetCheck.getDataRange().getValues();
+      var headerRow = valsCheck[0] || [];
+      var sessCol = headerRow.indexOf('activeSession');
+      var activeSession = '';
+      for (var ci = 1; ci < valsCheck.length; ci++) {
+        if (String(valsCheck[ci][0] || '').trim().toLowerCase() === targetUser) {
+          activeSession = sessCol >= 0 ? String(valsCheck[ci][sessCol] || '') : '';
+          break;
+        }
+      }
+      return jsonOut({ ok: true, activeSession: activeSession });
+    }
+
+    var accSheet = getOrCreateSheet(ss, 'Accounts', accHeaders);
+    var examSheet = getOrCreateSheet(ss, 'Exams', examHeaders);
+    var resSheet = getOrCreateSheet(ss, 'Results', resHeaders);
 
     var accounts = readSheetObjects(accSheet).map(function(r) {
       return {
@@ -1566,7 +1599,8 @@ function doGet(e) {
         role: String(r.role || 'student'),
         enrolledGrade: Number(r.enrolledGrade || 0),
         enrolledYear: Number(r.enrolledYear || new Date().getFullYear()),
-        className: String(r.className || '')
+        className: String(r.className || ''),
+        activeSession: String(r.activeSession || '')
       };
     }).filter(function(a) { return a.username; });
 
@@ -1579,7 +1613,7 @@ function doGet(e) {
         subject: String(r.subject || 'Toán học'),
         title: String(r.title || ''),
         durationMin: Number(r.durationMin || 15),
-        difficulty: String(r.difficulty || 'Cơ bản'),
+        difficulty: String(r.difficulty || 'Đề kiểm tra'),
         shuffleQuestions: String(r.shuffleQuestions) !== 'false',
         shuffleOptions: String(r.shuffleOptions) !== 'false',
         examPassword: String(r.examPassword || ''),
@@ -1616,7 +1650,7 @@ function doPost(e) {
     var payload = JSON.parse(e.postData.contents || '{}');
     var action = payload.action;
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var accHeaders = ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'updatedAt', 'className'];
+    var accHeaders = ['username', 'password', 'fullName', 'role', 'enrolledGrade', 'enrolledYear', 'updatedAt', 'className', 'activeSession'];
     var examHeaders = ['id', 'grade', 'subject', 'title', 'durationMin', 'difficulty', 'shuffleQuestions', 'shuffleOptions', 'questionsJson', 'updatedAt', 'examPassword'];
     var resHeaders = ['completedAt', 'studentName', 'username', 'grade', 'subject', 'title', 'score', 'correct', 'total', 'elapsedSec', 'examId'];
 
@@ -1625,17 +1659,51 @@ function doPost(e) {
     var resSheet = getOrCreateSheet(ss, 'Results', resHeaders);
     var now = new Date().toISOString();
 
+    // Ghi nhận phiên đăng nhập duy nhất (đẩy máy cũ nếu đăng nhập trên máy mới)
+    if (action === 'claimSession' && payload.username) {
+      var uClaim = String(payload.username).trim().toLowerCase();
+      var tokenClaim = String(payload.sessionToken || '').trim();
+      var valsClaim = accSheet.getDataRange().getValues();
+      for (var ci = 1; ci < valsClaim.length; ci++) {
+        if (String(valsClaim[ci][0] || '').trim().toLowerCase() === uClaim) {
+          accSheet.getRange(ci + 1, 9).setValue(tokenClaim);
+          return jsonOut({ ok: true, activeSession: tokenClaim });
+        }
+      }
+      return jsonOut({ ok: false, error: 'Account not found' });
+    }
+
+    // Xóa phiên đăng nhập khi học sinh chủ động đăng xuất (chỉ xóa nếu trùng đúng token)
+    if (action === 'clearSession' && payload.username) {
+      var uClear = String(payload.username).trim().toLowerCase();
+      var tokenClear = String(payload.sessionToken || '').trim();
+      var valsClear = accSheet.getDataRange().getValues();
+      for (var xi = 1; xi < valsClear.length; xi++) {
+        if (String(valsClear[xi][0] || '').trim().toLowerCase() === uClear) {
+          var currentStored = String(valsClear[xi][8] || '').trim();
+          if (!tokenClear || currentStored === tokenClear) {
+            accSheet.getRange(xi + 1, 9).setValue('');
+          }
+          return jsonOut({ ok: true });
+        }
+      }
+      return jsonOut({ ok: true });
+    }
+
     if (action === 'upsertAccount' && payload.account) {
       var a = payload.account;
       var vals = accSheet.getDataRange().getValues();
       var foundRow = -1;
+      var existingSess = '';
       for (var i = 1; i < vals.length; i++) {
         if (String(vals[i][0]).toLowerCase() === String(a.username).toLowerCase()) {
           foundRow = i + 1;
+          existingSess = String(vals[i][8] || '');
           break;
         }
       }
-      var row = [a.username, String(a.password || ''), a.fullName, a.role, a.enrolledGrade, a.enrolledYear, now, a.className || ''];
+      var sessVal = (a.activeSession !== undefined) ? String(a.activeSession || '') : existingSess;
+      var row = [a.username, String(a.password || ''), a.fullName, a.role, a.enrolledGrade, a.enrolledYear, now, a.className || '', sessVal];
       if (foundRow > 0) accSheet.getRange(foundRow, 1, 1, row.length).setValues([row]);
       else accSheet.appendRow(row);
       return jsonOut({ ok: true });
@@ -1674,7 +1742,7 @@ function doPost(e) {
         accSheet.getRange(1, 1, 1, accHeaders.length).setFontWeight('bold');
         if (payload.accounts.length > 0) {
           var aRows = payload.accounts.map(function(a) {
-            return [a.username, String(a.password || ''), a.fullName, a.role, a.enrolledGrade, a.enrolledYear, now, a.className || ''];
+            return [a.username, String(a.password || ''), a.fullName, a.role, a.enrolledGrade, a.enrolledYear, now, a.className || '', String(a.activeSession || '')];
           });
           accSheet.getRange(2, 1, aRows.length, accHeaders.length).setValues(aRows);
         }
@@ -1688,7 +1756,7 @@ function doPost(e) {
             return [
               ex.id, ex.grade, ex.subject, ex.title, ex.durationMin, ex.difficulty,
               ex.shuffleQuestions !== false, ex.shuffleOptions !== false,
-              JSON.stringify(ex.questions || []), now
+              JSON.stringify(ex.questions || []), now, String(ex.examPassword || '')
             ];
           });
           examSheet.getRange(2, 1, eRows.length, examHeaders.length).setValues(eRows);
@@ -2958,15 +3026,18 @@ function doPost(e) {
       grid.innerHTML = filtered.map(exam => {
         const st = getSubjectStyle(exam.subject);
         const sched = getExamScheduleInfo(exam);
-        const isLockedByDate = sched.status !== 'open';
+        const completedOfficial = isOfficialTestExam(exam) ? getStudentCompletedResult(exam, user) : null;
+        const isLockedByDate = sched.status !== 'open' || Boolean(completedOfficial);
         const schedBadgeCls = sched.status === 'expired'
           ? 'text-rose-600 font-semibold'
           : (sched.status === 'upcoming' ? 'text-amber-700 font-semibold' : 'text-slate-600 font-medium');
-        const btnHtml = sched.status === 'upcoming'
-          ? `<button type="button" disabled class="w-full py-2.5 px-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-sm cursor-not-allowed flex items-center justify-center gap-2"><i data-lucide="calendar-clock" class="w-4 h-4"></i><span>Mở từ ${escapeHtml(formatDateVN(sched.startDate))}</span></button>`
-          : (sched.status === 'expired'
-              ? `<button type="button" disabled class="w-full py-2.5 px-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i><span>Đã khóa bài (Hết hạn)</span></button>`
-              : `<button type="button" data-start-exam="${escapeHtml(exam.id)}" class="start-exam-btn w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-sm transition flex items-center justify-center gap-2">${exam.examPassword ? '<i data-lucide="lock" class="w-4 h-4"></i><span>Nhập mã làm bài</span>' : '<span>Bắt đầu làm bài</span><i data-lucide="arrow-right" class="w-4 h-4"></i>'}</button>`);
+        const btnHtml = completedOfficial
+          ? `<button type="button" disabled class="w-full py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Đã hoàn thành (1/1 lượt • ${completedOfficial.score}đ)</span></button>`
+          : (sched.status === 'upcoming'
+            ? `<button type="button" disabled class="w-full py-2.5 px-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-sm cursor-not-allowed flex items-center justify-center gap-2"><i data-lucide="calendar-clock" class="w-4 h-4"></i><span>Mở từ ${escapeHtml(formatDateVN(sched.startDate))}</span></button>`
+            : (sched.status === 'expired'
+                ? `<button type="button" disabled class="w-full py-2.5 px-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-sm cursor-not-allowed flex items-center justify-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i><span>Đã khóa bài (Hết hạn)</span></button>`
+                : `<button type="button" data-start-exam="${escapeHtml(exam.id)}" class="start-exam-btn w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-indigo-600 text-white font-semibold text-sm transition flex items-center justify-center gap-2">${exam.examPassword ? '<i data-lucide="lock" class="w-4 h-4"></i><span>Nhập mã làm bài</span>' : '<span>Bắt đầu làm bài</span><i data-lucide="arrow-right" class="w-4 h-4"></i>'}</button>`));
 
         return `
           <article class="card-luxe ${isLockedByDate ? 'opacity-85' : 'card-hover'} rounded-2xl p-5 flex flex-col justify-between gap-5">
@@ -3833,11 +3904,84 @@ function doPost(e) {
       document.getElementById('modal-exam-password').classList.add('hidden');
     }
 
+    function isOfficialTestExam(exam) {
+      return unpackExamMeta(exam).examType === 'Đề kiểm tra';
+    }
+
+    function getStudentCompletedResult(exam, user = state.currentUser) {
+      if (!exam || !user || user.role === 'teacher') return null;
+      const hist = state.historyByUser[user.username] || [];
+      const cleanExamTitle = String(exam.title || '').trim().toLowerCase();
+      return hist.find(r => {
+        if (r.examId && exam.id && String(r.examId) === String(exam.id)) return true;
+        const rBaseTitle = String(r.title || '').replace(/\s*\[VI PHẠM[^\]]*\]\s*$/i, '').trim().toLowerCase();
+        return rBaseTitle === cleanExamTitle && String(r.subject || '') === String(exam.subject || '') && Number(r.grade) === Number(exam.grade);
+      }) || null;
+    }
+
+    function generateSessionToken() {
+      return `sess-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    function stopSessionGuard() {
+      if (state.sessionGuardId) {
+        clearInterval(state.sessionGuardId);
+        state.sessionGuardId = null;
+      }
+    }
+
+    function handleSessionKicked() {
+      stopSessionGuard();
+      const wasInExam = Boolean(state.view === 'exam' && state.activeExam && state.currentUser && state.currentUser.role !== 'teacher');
+      if (wasInExam) {
+        finishExam(true, true, 'Tài khoản vừa đăng nhập ở một thiết bị khác. Hệ thống đã tự động nộp bài và đánh dấu VI PHẠM.');
+      }
+      stopTimer();
+      exitExamLockdown();
+      state.activeExam = null;
+      state.currentUser = null;
+      state.sessionToken = '';
+      saveStorage();
+      const pwdInput = document.getElementById('login-password');
+      if (pwdInput) pwdInput.value = '';
+      switchAuthTab('login');
+      showView('auth');
+      showAuthError('Tài khoản của em vừa được đăng nhập trên một thiết bị khác nên phiên này đã tự động đăng xuất.');
+      showToast('Phiên làm việc đã bị đăng xuất do đăng nhập từ thiết bị khác!');
+    }
+
+    async function verifyActiveSessionNow() {
+      const user = state.currentUser;
+      const token = state.sessionToken;
+      const url = getSheetsUrl();
+      if (!user || user.role === 'teacher' || !token || !url) return;
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=checkSession&username=${encodeURIComponent(user.username)}&_t=${Date.now()}`);
+        const data = await res.json();
+        if (data && data.ok && data.activeSession && String(data.activeSession) !== String(token)) {
+          handleSessionKicked();
+        }
+      } catch (err) {
+        // Bỏ qua lỗi mạng tạm thời, sẽ kiểm tra lại ở chu kỳ tiếp theo
+      }
+    }
+
+    function startSessionGuard() {
+      stopSessionGuard();
+      if (!state.currentUser || state.currentUser.role === 'teacher' || !state.sessionToken) return;
+      state.sessionGuardId = setInterval(verifyActiveSessionNow, 12000);
+    }
+
     function requestStartExam(examId) {
       const sourceExam = state.exams.find(e => e.id === examId);
       if (!sourceExam) return;
       const isTeacher = state.currentUser && state.currentUser.role === 'teacher';
       if (!isTeacher) {
+        if (isOfficialTestExam(sourceExam) && getStudentCompletedResult(sourceExam, state.currentUser)) {
+          showToast('Đề kiểm tra này chỉ được làm duy nhất 1 lượt. Em đã nộp bài rồi!');
+          return;
+        }
         const sched = getExamScheduleInfo(sourceExam);
         if (sched.status === 'upcoming') {
           showToast(`Đề này chưa mở (bắt đầu lúc ${formatDateVN(sched.startDate)}).`);
@@ -3969,6 +4113,10 @@ function doPost(e) {
       const sourceExam = state.exams.find(e => e.id === examId);
       if (!sourceExam) return;
       if (state.currentUser && state.currentUser.role !== 'teacher') {
+        if (isOfficialTestExam(sourceExam) && getStudentCompletedResult(sourceExam, state.currentUser)) {
+          showToast('Đề kiểm tra này chỉ được làm duy nhất 1 lượt. Em đã nộp bài rồi!');
+          return;
+        }
         const sched = getExamScheduleInfo(sourceExam);
         if (sched.status === 'upcoming') {
           showToast(`Đề này chưa mở (bắt đầu lúc ${formatDateVN(sched.startDate)}).`);
@@ -4083,7 +4231,7 @@ function doPost(e) {
       }).join('');
     }
 
-    function finishExam(autoSubmitted = false, violated = false) {
+    function finishExam(autoSubmitted = false, violated = false, customViolationReason = '') {
       stopTimer();
       const exam = state.activeExam;
       const user = state.currentUser;
@@ -4141,12 +4289,19 @@ function doPost(e) {
         sub = 'Xem chi tiết lời giải từng câu bên dưới để củng cố kiến thức.';
       }
 
+      const hideOfficialAnswers = user.role !== 'teacher' && isOfficialTestExam(exam);
+      if (hideOfficialAnswers && !isViolated) {
+        sub = 'Kết quả bài kiểm tra của em đã được ghi nhận và gửi tới thầy/cô. Đáp án chi tiết được ẩn để đảm bảo công bằng phòng thi.';
+      }
+
       const violBanner = document.getElementById('result-violation-banner');
       if (isViolated) {
         praise = `Bài thi bị đánh dấu VI PHẠM`;
-        sub = `Hệ thống đã tự động nộp bài do rời khỏi màn hình làm bài ${violationCount}/${MAX_ALLOWED_VIOLATIONS} lần.`;
+        sub = customViolationReason || `Hệ thống đã tự động nộp bài do rời khỏi màn hình làm bài ${violationCount}/${MAX_ALLOWED_VIOLATIONS} lần.`;
         if (violBanner) {
-          document.getElementById('result-violation-text').textContent = `Tài khoản ${user.fullName} (@${user.username}) đã rời khỏi màn hình thi ${violationCount}/${MAX_ALLOWED_VIOLATIONS} lần. Bài thi đã được tự động nộp và đánh dấu VI PHẠM gửi về bảng điểm của giáo viên.`;
+          document.getElementById('result-violation-text').textContent = customViolationReason
+            ? `Tài khoản ${user.fullName} (@${user.username}): ${customViolationReason}`
+            : `Tài khoản ${user.fullName} (@${user.username}) đã rời khỏi màn hình thi ${violationCount}/${MAX_ALLOWED_VIOLATIONS} lần. Bài thi đã được tự động nộp và đánh dấu VI PHẠM gửi về bảng điểm của giáo viên.`;
           violBanner.classList.remove('hidden');
         }
       } else if (violBanner) {
@@ -4169,7 +4324,7 @@ function doPost(e) {
       const retryBtn = document.getElementById('btn-retry-exam');
       if (retryBtn) {
         const isExpiredForStudent = user.role !== 'teacher' && getExamScheduleInfo(exam).status === 'expired';
-        retryBtn.classList.toggle('hidden', isExpiredForStudent);
+        retryBtn.classList.toggle('hidden', isExpiredForStudent || hideOfficialAnswers);
       }
       state.reviewFilter = 'all';
       renderReviewList();
@@ -4180,6 +4335,25 @@ function doPost(e) {
       const exam = state.activeExam;
       if (!exam) return;
       const letters = ['A', 'B', 'C', 'D'];
+      const hideOfficialAnswers = Boolean(state.currentUser && state.currentUser.role !== 'teacher' && isOfficialTestExam(exam));
+      const filterBar = document.querySelector('.rev-filter-btn')?.parentElement;
+      if (filterBar) filterBar.classList.toggle('hidden', hideOfficialAnswers);
+      if (hideOfficialAnswers) {
+        const wrap = document.getElementById('review-list');
+        wrap.innerHTML = `
+          <div class="card-luxe rounded-2xl p-6 text-center space-y-2 border border-indigo-100 bg-indigo-50/40">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <h4 class="text-sm font-bold text-slate-900">Đáp án chi tiết đã được ẩn cho Đề kiểm tra</h4>
+            <p class="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+              Để đảm bảo công bằng trong phòng thi, hệ thống chỉ hiển thị điểm số và số câu làm đúng. Bài làm của em đã được lưu (1/1 lượt) và gửi về bảng điểm của thầy/cô.
+            </p>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
 
       document.querySelectorAll('.rev-filter-btn').forEach(btn => {
         const active = btn.getAttribute('data-rev-filter') === state.reviewFilter;
@@ -4272,6 +4446,7 @@ function doPost(e) {
     }
 
     function loginAs(user) {
+      stopSessionGuard();
       state.currentUser = user;
       state.selectedSubject = 'all';
       state.searchQuery = '';
@@ -4280,6 +4455,14 @@ function doPost(e) {
       document.getElementById('input-search-exam').value = '';
       document.getElementById('input-teacher-search').value = '';
       document.getElementById('promotion-banner').classList.add('hidden');
+      if (user && user.role !== 'teacher') {
+        state.sessionToken = generateSessionToken();
+        sheetsPost({ action: 'claimSession', username: user.username, sessionToken: state.sessionToken }).then(() => {
+          startSessionGuard();
+        });
+      } else {
+        state.sessionToken = '';
+      }
       saveStorage();
       goHomeForCurrentUser();
     }
@@ -4287,10 +4470,17 @@ function doPost(e) {
     /* ===== INITIALIZATION & EVENTS ===== */
     document.addEventListener('DOMContentLoaded', () => {
       // Tự động đăng xuất khi đóng tab, đóng trình duyệt hoặc rời khỏi trang web
+      window.addEventListener('focus', () => {
+        if (state.currentUser && state.currentUser.role !== 'teacher' && state.sessionToken) {
+          verifyActiveSessionNow();
+        }
+      });
       window.addEventListener('pagehide', () => {
+        stopSessionGuard();
         stopTimer();
         state.activeExam = null;
         state.currentUser = null;
+        state.sessionToken = '';
         try {
           localStorage.removeItem('edutest_session_user');
           sessionStorage.removeItem('edutest_session_user');
@@ -4370,9 +4560,14 @@ function doPost(e) {
 
       document.getElementById('btn-logout').addEventListener('click', () => {
         const doLogout = () => {
+          stopSessionGuard();
+          if (state.currentUser && state.currentUser.role !== 'teacher' && state.sessionToken) {
+            sheetsPost({ action: 'clearSession', username: state.currentUser.username, sessionToken: state.sessionToken });
+          }
           stopTimer();
           state.activeExam = null;
           state.currentUser = null;
+          state.sessionToken = '';
           saveStorage();
           document.getElementById('login-password').value = '';
           switchAuthTab('login');
