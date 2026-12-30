@@ -989,12 +989,17 @@ BẢNG ĐÁP ÁN
         </button>
       </div>
       <form id="form-question" class="space-y-3.5">
-        <div>
-          <label for="q-input-text" class="block text-xs font-semibold text-slate-700 mb-1">Nội dung câu hỏi</label>
-          <textarea id="q-input-text" rows="2" required placeholder="Nhập nội dung câu hỏi..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm"></textarea>
+        <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200/70">
+          <button id="q-tab-mcq" type="button" data-q-mode="mcq" class="q-mode-tab flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-950 shadow-xs transition">Trắc nghiệm (A/B/C/D)</button>
+          <button id="q-tab-matching" type="button" data-q-mode="matching" class="q-mode-tab flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-900 transition">Bài tập nối (Cột A – Cột B)</button>
         </div>
 
-        <div class="space-y-2">
+        <div>
+          <label for="q-input-text" class="block text-xs font-semibold text-slate-700 mb-1">Nội dung câu hỏi / yêu cầu</label>
+          <textarea id="q-input-text" rows="2" required placeholder="Ví dụ: Nối mỗi thiết bị ở cột A với chức năng đúng ở cột B..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm"></textarea>
+        </div>
+
+        <div id="q-mcq-fields" class="space-y-2">
           <span class="block text-xs font-semibold text-slate-700">Các đáp án (chọn đáp án đúng)</span>
           <div class="flex items-center gap-2">
             <input type="radio" name="q-correct" value="0" checked class="w-4 h-4 text-indigo-600" />
@@ -1016,6 +1021,15 @@ BẢNG ĐÁP ÁN
             <span class="text-xs font-bold text-slate-500 w-4">D</span>
             <input id="q-opt-3" type="text" required placeholder="Đáp án D" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
           </div>
+        </div>
+
+        <div id="q-matching-fields" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-700">Các cặp nối đúng (tự xáo trộn Cột B khi thi)</span>
+            <button id="btn-add-match-pair" type="button" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold transition">+ Thêm cặp</button>
+          </div>
+          <div id="q-matching-pairs-wrap" class="space-y-2 max-h-60 overflow-y-auto pr-0.5"></div>
+          <p class="text-[11px] text-slate-400">Nhập tối thiểu 2 cặp và tối đa 6 cặp nối tương ứng giữa Cột A (trái) và Cột B (phải).</p>
         </div>
 
         <div>
@@ -3682,16 +3696,39 @@ function doPost(e) {
       }
 
       const letters = ['A', 'B', 'C', 'D'];
-      wrap.innerHTML = state.draftQuestions.map((q, idx) => `
+      wrap.innerHTML = state.draftQuestions.map((q, idx) => {
+        const isMatching = q.type === 'matching' && Array.isArray(q.pairs);
+        const bodyHtml = isMatching
+          ? `<div class="space-y-1.5 text-xs">
+              ${q.pairs.map((p, pIdx) => `
+                <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-teal-200/80">
+                  <div class="font-medium text-slate-800"><span class="font-bold text-teal-700 mr-1">${pIdx + 1}.</span>${escapeHtml(p.left)}</div>
+                  <span class="text-teal-500 font-bold">↔</span>
+                  <div class="font-medium text-emerald-900 bg-emerald-50/70 px-2 py-0.5 rounded-md">${escapeHtml(p.right)}</div>
+                </div>
+              `).join('')}
+            </div>`
+          : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+              ${(q.options || []).map((opt, oIdx) => `
+                <button type="button" data-quick-ans-q="${idx}" data-quick-ans-opt="${oIdx}" title="Bấm để chọn làm đáp án đúng" class="ed-quick-ans-btn text-left px-2.5 py-1.5 rounded-lg border transition cursor-pointer ${
+                  oIdx === q.answer ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-semibold ring-1 ring-emerald-200' : 'bg-white border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-slate-600'
+                }">
+                  <span class="font-bold mr-1">${letters[oIdx]}.</span> ${escapeHtml(opt)}
+                </button>
+              `).join('')}
+            </div>`;
+        return `
         <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5">
           <div class="flex items-start justify-between gap-3">
             <div class="text-sm font-bold text-slate-950">
               <span class="text-indigo-600 mr-1">Câu ${idx + 1}.</span> ${escapeHtml(q.q)}
-              ${q.autoMatched === true
-                ? `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 align-middle">Tự khớp đáp án</span>`
-                : (q.autoMatched === false
-                  ? `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 align-middle">Cần chọn đáp án</span>`
-                  : '')}
+              ${isMatching
+                ? `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-200 align-middle">Bài tập nối (${q.pairs.length} cặp)</span>`
+                : (q.autoMatched === true
+                  ? `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 align-middle">Tự khớp đáp án</span>`
+                  : (q.autoMatched === false
+                    ? `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 align-middle">Cần chọn đáp án</span>`
+                    : ''))}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" data-ed-q="${idx}" class="ed-q-edit-btn p-1.5 rounded-lg bg-white border border-slate-200 hover:border-indigo-300 text-slate-600 hover:text-indigo-600 transition" title="Sửa câu hỏi">
@@ -3702,39 +3739,86 @@ function doPost(e) {
               </button>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
-            ${q.options.map((opt, oIdx) => `
-              <button type="button" data-quick-ans-q="${idx}" data-quick-ans-opt="${oIdx}" title="Bấm để chọn làm đáp án đúng" class="ed-quick-ans-btn text-left px-2.5 py-1.5 rounded-lg border transition cursor-pointer ${
-                oIdx === q.answer ? 'bg-emerald-50 border-emerald-400 text-emerald-900 font-semibold ring-1 ring-emerald-200' : 'bg-white border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 text-slate-600'
-              }">
-                <span class="font-bold mr-1">${letters[oIdx]}.</span> ${escapeHtml(opt)}
-              </button>
-            `).join('')}
-          </div>
+          ${bodyHtml}
           ${q.explain ? `<div class="text-xs text-slate-500"><strong>Giải thích:</strong> ${escapeHtml(q.explain)}</div>` : ''}
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       if (window.lucide) lucide.createIcons();
+    }
+
+    let currentQuestionModalMode = 'mcq';
+
+    function renderMatchingPairInputs(pairs) {
+      const wrap = document.getElementById('q-matching-pairs-wrap');
+      if (!wrap) return;
+      const list = (pairs && pairs.length >= 2)
+        ? pairs
+        : [{ left: '', right: '' }, { left: '', right: '' }, { left: '', right: '' }, { left: '', right: '' }];
+      wrap.innerHTML = list.map((p, idx) => `
+        <div class="match-pair-row flex items-center gap-1.5">
+          <span class="w-5 text-center text-xs font-bold text-teal-700 shrink-0">${idx + 1}.</span>
+          <input type="text" data-pair-side="left" value="${escapeHtml(p.left || '')}" placeholder="Cột A (mục ${idx + 1})" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 focus:border-teal-500 outline-none text-xs" />
+          <span class="text-teal-500 font-bold text-xs shrink-0">↔</span>
+          <input type="text" data-pair-side="right" value="${escapeHtml(p.right || '')}" placeholder="Cột B (đáp án đúng)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 focus:border-teal-500 outline-none text-xs" />
+          ${list.length > 2 ? `<button type="button" data-remove-pair="${idx}" class="btn-remove-pair p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" title="Xóa cặp này"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : '<span class="w-6 shrink-0"></span>'}
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function readMatchingPairInputs() {
+      const rows = Array.from(document.querySelectorAll('#q-matching-pairs-wrap .match-pair-row'));
+      return rows.map(row => ({
+        left: (row.querySelector('[data-pair-side="left"]')?.value || '').trim(),
+        right: (row.querySelector('[data-pair-side="right"]')?.value || '').trim()
+      }));
+    }
+
+    function setQuestionModalMode(mode) {
+      currentQuestionModalMode = mode === 'matching' ? 'matching' : 'mcq';
+      const isMatch = currentQuestionModalMode === 'matching';
+      document.getElementById('q-mcq-fields').classList.toggle('hidden', isMatch);
+      document.getElementById('q-matching-fields').classList.toggle('hidden', !isMatch);
+      [0, 1, 2, 3].forEach(i => {
+        const inp = document.getElementById(`q-opt-${i}`);
+        if (inp) inp.required = !isMatch;
+      });
+      document.getElementById('q-tab-mcq').className = !isMatch
+        ? 'q-mode-tab flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-950 shadow-xs transition'
+        : 'q-mode-tab flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-900 transition';
+      document.getElementById('q-tab-matching').className = isMatch
+        ? 'q-mode-tab flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-teal-700 shadow-xs transition'
+        : 'q-mode-tab flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-900 transition';
     }
 
     function openQuestionModal(qIdx = null) {
       state.editingQuestionIdx = qIdx;
       const modal = document.getElementById('modal-question');
+      document.getElementById('form-question').reset();
       if (qIdx !== null && state.draftQuestions[qIdx]) {
         const q = state.draftQuestions[qIdx];
         document.getElementById('q-modal-title').textContent = `Sửa câu hỏi số ${qIdx + 1}`;
         document.getElementById('q-input-text').value = q.q;
-        q.options.forEach((opt, i) => {
-          const inp = document.getElementById(`q-opt-${i}`);
-          if (inp) inp.value = opt;
-        });
-        const radio = document.querySelector(`input[name="q-correct"][value="${q.answer}"]`);
-        if (radio) radio.checked = true;
         document.getElementById('q-input-explain').value = q.explain || '';
+        if (q.type === 'matching' && Array.isArray(q.pairs)) {
+          setQuestionModalMode('matching');
+          renderMatchingPairInputs(q.pairs);
+        } else {
+          setQuestionModalMode('mcq');
+          (q.options || []).forEach((opt, i) => {
+            const inp = document.getElementById(`q-opt-${i}`);
+            if (inp) inp.value = opt;
+          });
+          const radio = document.querySelector(`input[name="q-correct"][value="${q.answer || 0}"]`);
+          if (radio) radio.checked = true;
+          renderMatchingPairInputs([]);
+        }
       } else {
         document.getElementById('q-modal-title').textContent = 'Thêm câu hỏi mới';
-        document.getElementById('form-question').reset();
+        setQuestionModalMode('mcq');
+        renderMatchingPairInputs([]);
       }
       modal.classList.remove('hidden');
       if (window.lucide) lucide.createIcons();
@@ -3776,7 +3860,7 @@ function doPost(e) {
           state.exams[idx] = {
             ...state.exams[idx],
             title, grade, subject, durationMin, difficulty, examType, startDate, endDate, shuffleQuestions, shuffleOptions, examPassword,
-            questions: state.draftQuestions.map(({ q, options, answer, explain }) => ({ q, options: [...options], answer, explain: explain || '' }))
+            questions: state.draftQuestions.map(item => (item.type === 'matching' && Array.isArray(item.pairs)) ? { type: 'matching', q: item.q, pairs: item.pairs.map(p => ({ left: p.left, right: p.right })), explain: item.explain || '' } : { q: item.q, options: [...(item.options || [])], answer: item.answer || 0, explain: item.explain || '' })
           };
         }
         showToast('Đã cập nhật đề thi thành công!');
@@ -3784,7 +3868,7 @@ function doPost(e) {
         state.exams.unshift({
           id: `exam-${Date.now()}`,
           grade, subject, title, durationMin, difficulty, examType, startDate, endDate, shuffleQuestions, shuffleOptions, examPassword,
-          questions: state.draftQuestions.map(({ q, options, answer, explain }) => ({ q, options: [...options], answer, explain: explain || '' }))
+          questions: state.draftQuestions.map(item => (item.type === 'matching' && Array.isArray(item.pairs)) ? { type: 'matching', q: item.q, pairs: item.pairs.map(p => ({ left: p.left, right: p.right })), explain: item.explain || '' } : { q: item.q, options: [...(item.options || [])], answer: item.answer || 0, explain: item.explain || '' })
         });
         showToast(`Đã tạo đề thi mới cho Lớp ${grade}!`);
       }
@@ -3844,16 +3928,108 @@ function doPost(e) {
       return copy;
     }
 
+    const MATCH_PAIR_COLORS = [
+      { stroke: '#4F46E5', bg: 'bg-indigo-50', border: 'border-indigo-400', text: 'text-indigo-900', badge: 'bg-indigo-600 text-white' },
+      { stroke: '#0D9488', bg: 'bg-teal-50', border: 'border-teal-400', text: 'text-teal-900', badge: 'bg-teal-600 text-white' },
+      { stroke: '#D97706', bg: 'bg-amber-50', border: 'border-amber-400', text: 'text-amber-900', badge: 'bg-amber-600 text-white' },
+      { stroke: '#E11D48', bg: 'bg-rose-50', border: 'border-rose-400', text: 'text-rose-900', badge: 'bg-rose-600 text-white' },
+      { stroke: '#7C3AED', bg: 'bg-violet-50', border: 'border-violet-400', text: 'text-violet-900', badge: 'bg-violet-600 text-white' },
+      { stroke: '#0284C7', bg: 'bg-sky-50', border: 'border-sky-400', text: 'text-sky-900', badge: 'bg-sky-600 text-white' }
+    ];
+
+    function isQuestionAnswered(qObj, ans) {
+      if (!qObj) return false;
+      if (qObj.type === 'matching' && Array.isArray(qObj.pairs)) {
+        return Boolean(ans && typeof ans === 'object' && Object.keys(ans).length >= qObj.pairs.length);
+      }
+      return ans !== undefined && ans !== null;
+    }
+
+    function gradeQuestion(qObj, ans) {
+      if (qObj && qObj.type === 'matching' && Array.isArray(qObj.pairs) && qObj.pairs.length > 0) {
+        const totalPairs = qObj.pairs.length;
+        const map = (ans && typeof ans === 'object') ? ans : {};
+        const rightItems = Array.isArray(qObj.rightItems) ? qObj.rightItems : qObj.pairs.map((p, i) => ({ origIdx: i, text: p.right }));
+        let correctPairs = 0;
+        for (let li = 0; li < totalPairs; li += 1) {
+          const dispR = map[li];
+          if (dispR !== undefined && rightItems[dispR] && rightItems[dispR].origIdx === li) {
+            correctPairs += 1;
+          }
+        }
+        return { correctPairs, totalPairs, ratio: correctPairs / totalPairs, isFullCorrect: correctPairs === totalPairs };
+      }
+      const ok = ans === qObj.answer;
+      return { correctPairs: ok ? 1 : 0, totalPairs: 1, ratio: ok ? 1 : 0, isFullCorrect: ok };
+    }
+
+    function drawMatchingLines() {
+      const board = document.getElementById('matching-board');
+      const svg = document.getElementById('matching-svg');
+      const exam = state.activeExam;
+      if (!board || !svg || !exam) return;
+      const qObj = exam.questions[state.currentIndex];
+      if (!qObj || qObj.type !== 'matching') return;
+
+      const boardRect = board.getBoundingClientRect();
+      svg.setAttribute('width', boardRect.width);
+      svg.setAttribute('height', boardRect.height);
+      const ansMap = (state.answers[state.currentIndex] && typeof state.answers[state.currentIndex] === 'object')
+        ? state.answers[state.currentIndex]
+        : {};
+
+      const paths = [];
+      Object.entries(ansMap).forEach(([leftKey, rightVal]) => {
+        const lIdx = Number(leftKey);
+        const rIdx = Number(rightVal);
+        const leftEl = board.querySelector(`[data-match-left="${lIdx}"]`);
+        const rightEl = board.querySelector(`[data-match-right="${rIdx}"]`);
+        if (!leftEl || !rightEl) return;
+        const lr = leftEl.getBoundingClientRect();
+        const rr = rightEl.getBoundingClientRect();
+        const x1 = lr.right - boardRect.left;
+        const y1 = lr.top + lr.height / 2 - boardRect.top;
+        const x2 = rr.left - boardRect.left;
+        const y2 = rr.top + rr.height / 2 - boardRect.top;
+        const dx = Math.max(24, Math.abs(x2 - x1) * 0.45);
+        const col = MATCH_PAIR_COLORS[lIdx % MATCH_PAIR_COLORS.length].stroke;
+        paths.push(`<path d="M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" opacity="0.88" />`);
+        paths.push(`<circle cx="${x1}" cy="${y1}" r="4.5" fill="${col}" />`);
+        paths.push(`<circle cx="${x2}" cy="${y2}" r="4.5" fill="${col}" />`);
+      });
+      svg.innerHTML = paths.join('');
+    }
+
     function buildExamSession(sourceExam) {
       const shouldShuffleQ = sourceExam.shuffleQuestions !== false;
       const shouldShuffleOpt = sourceExam.shuffleOptions !== false;
 
-      let sessionQuestions = sourceExam.questions.map(q => ({
-        q: q.q,
-        options: [...q.options],
-        answer: q.answer,
-        explain: q.explain || ''
-      }));
+      let sessionQuestions = sourceExam.questions.map(q => {
+        if (q.type === 'matching' && Array.isArray(q.pairs)) {
+          const pairs = q.pairs.map(p => ({ left: String(p.left || ''), right: String(p.right || '') }));
+          let perm = pairs.map((_, i) => i);
+          if (pairs.length >= 2) {
+            perm = fisherYatesShuffle(perm);
+            if (perm.every((v, idx) => v === idx)) {
+              perm.push(perm.shift());
+            }
+          }
+          return {
+            type: 'matching',
+            q: q.q,
+            pairs,
+            rightItems: perm.map(origIdx => ({ origIdx, text: pairs[origIdx].right })),
+            explain: q.explain || ''
+          };
+        }
+        return {
+          type: 'mcq',
+          q: q.q,
+          options: [...(q.options || [])],
+          answer: q.answer,
+          explain: q.explain || ''
+        };
+      });
 
       if (shouldShuffleQ && sessionQuestions.length > 1) {
         sessionQuestions = fisherYatesShuffle(sessionQuestions);
@@ -3861,6 +4037,7 @@ function doPost(e) {
 
       if (shouldShuffleOpt) {
         sessionQuestions = sessionQuestions.map(q => {
+          if (q.type === 'matching') return q;
           const hasPositionRef = q.options.some(opt =>
             /cả\s+[a-d]\s+và\s+[a-d]|tất\s+cả\s+(?:các\s+)?(?:đáp\s+án|phương\s+án|ý)\s+trên/i.test(String(opt || ''))
           );
@@ -4195,13 +4372,16 @@ function doPost(e) {
       const chosen = state.answers[idx];
       const isFlagged = !!state.flags[idx];
 
-      const answeredCount = Object.keys(state.answers).length;
+      const answeredCount = exam.questions.filter((q, qIdx) => isQuestionAnswered(q, state.answers[qIdx])).length;
       const flaggedCount = Object.keys(state.flags).filter(k => state.flags[k]).length;
       document.getElementById('progress-text').textContent = `Đã trả lời: ${answeredCount} / ${total} câu`;
       document.getElementById('flagged-text').textContent = flaggedCount > 0 ? `Đánh dấu: ${flaggedCount} câu` : '';
       document.getElementById('progress-bar').style.width = `${Math.round((answeredCount / total) * 100)}%`;
 
-      document.getElementById('question-badge').textContent = `Câu ${idx + 1} / ${total}`;
+      const isMatching = qObj.type === 'matching' && Array.isArray(qObj.pairs);
+      document.getElementById('question-badge').textContent = isMatching
+        ? `Câu ${idx + 1} / ${total} • Bài tập nối`
+        : `Câu ${idx + 1} / ${total}`;
       document.getElementById('question-text').textContent = qObj.q;
 
       const flagBtn = document.getElementById('btn-flag-question');
@@ -4211,29 +4391,98 @@ function doPost(e) {
         : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold transition';
       flagLabel.textContent = isFlagged ? 'Đã đánh dấu' : 'Đánh dấu xem lại';
 
-      const letters = ['A', 'B', 'C', 'D'];
-      document.getElementById('options-container').innerHTML = qObj.options.map((opt, optIdx) => {
-        const selected = chosen === optIdx;
-        return `
-          <button type="button" data-option="${optIdx}" class="option-btn w-full text-left p-4 rounded-2xl border flex items-center gap-3.5 transition ${
-            selected
-              ? 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600'
-              : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
-          }">
-            <span class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition ${
-              selected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
-            }">${letters[optIdx]}</span>
-            <span class="opt-text font-medium ${selected ? 'text-indigo-950' : 'text-slate-800'}">${escapeHtml(opt)}</span>
-          </button>
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const optContainer = document.getElementById('options-container');
+      if (isMatching) {
+        const ansMap = (chosen && typeof chosen === 'object') ? chosen : {};
+        const pending = state.matchingPending && state.matchingPending.qIdx === idx ? state.matchingPending : null;
+        const rightItems = qObj.rightItems || qObj.pairs.map((p, i) => ({ origIdx: i, text: p.right }));
+        const rightToLeft = {};
+        Object.entries(ansMap).forEach(([lKey, rVal]) => { rightToLeft[Number(rVal)] = Number(lKey); });
+        const connectedCount = Object.keys(ansMap).length;
+
+        optContainer.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-slate-500">Bấm chọn 1 thẻ ở <strong>Cột A</strong> rồi bấm thẻ tương ứng ở <strong>Cột B</strong> để nối (${connectedCount}/${qObj.pairs.length} cặp).</span>
+              ${connectedCount > 0 ? `<button id="btn-reset-matching" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 font-semibold transition">Nối lại câu này</button>` : ''}
+            </div>
+            <div id="matching-board" class="relative grid grid-cols-2 gap-8 sm:gap-16 items-start">
+              <svg id="matching-svg" class="pointer-events-none absolute inset-0 w-full h-full z-10"></svg>
+              <div class="space-y-2.5 relative z-20">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Cột A</div>
+                ${qObj.pairs.map((p, lIdx) => {
+                  const connectedRight = ansMap[lIdx];
+                  const isConnected = connectedRight !== undefined;
+                  const isSelected = pending && pending.side === 'left' && pending.index === lIdx;
+                  const pal = MATCH_PAIR_COLORS[lIdx % MATCH_PAIR_COLORS.length];
+                  const cls = isSelected
+                    ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300 text-indigo-950'
+                    : (isConnected
+                      ? `${pal.border} ${pal.bg} ${pal.text}`
+                      : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50 text-slate-800');
+                  return `
+                    <button type="button" data-match-left="${lIdx}" class="match-left-btn w-full text-left p-3 sm:p-3.5 rounded-xl border-2 flex items-center justify-between gap-2.5 transition ${cls}">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${isConnected ? pal.badge : (isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600')}">${lIdx + 1}</span>
+                        <span class="text-xs sm:text-sm font-medium leading-snug break-words">${escapeHtml(p.left)}</span>
+                      </div>
+                      ${isConnected ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${pal.badge}">↔ ${letters[connectedRight]}</span>` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div class="space-y-2.5 relative z-20">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Cột B</div>
+                ${rightItems.map((rItem, rIdx) => {
+                  const connectedLeft = rightToLeft[rIdx];
+                  const isConnected = connectedLeft !== undefined;
+                  const isSelected = pending && pending.side === 'right' && pending.index === rIdx;
+                  const pal = isConnected ? MATCH_PAIR_COLORS[connectedLeft % MATCH_PAIR_COLORS.length] : null;
+                  const cls = isSelected
+                    ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-300 text-indigo-950'
+                    : (isConnected
+                      ? `${pal.border} ${pal.bg} ${pal.text}`
+                      : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50 text-slate-800');
+                  return `
+                    <button type="button" data-match-right="${rIdx}" class="match-right-btn w-full text-left p-3 sm:p-3.5 rounded-xl border-2 flex items-center justify-between gap-2.5 transition ${cls}">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${isConnected ? pal.badge : (isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600')}">${letters[rIdx]}</span>
+                        <span class="text-xs sm:text-sm font-medium leading-snug break-words">${escapeHtml(rItem.text)}</span>
+                      </div>
+                      ${isConnected ? `<span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${pal.badge}">${connectedLeft + 1} ↔</span>` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
         `;
-      }).join('');
+        requestAnimationFrame(() => drawMatchingLines());
+      } else {
+        optContainer.innerHTML = qObj.options.map((opt, optIdx) => {
+          const selected = chosen === optIdx;
+          return `
+            <button type="button" data-option="${optIdx}" class="option-btn w-full text-left p-4 rounded-2xl border flex items-center gap-3.5 transition ${
+              selected
+                ? 'border-indigo-600 bg-indigo-50/60 ring-1 ring-indigo-600'
+                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+            }">
+              <span class="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition ${
+                selected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+              }">${letters[optIdx]}</span>
+              <span class="opt-text font-medium ${selected ? 'text-indigo-950' : 'text-slate-800'}">${escapeHtml(opt)}</span>
+            </button>
+          `;
+        }).join('');
+      }
 
       document.getElementById('btn-prev-q').disabled = idx === 0;
       document.getElementById('next-btn-label').textContent = idx === total - 1 ? 'Nộp bài' : 'Câu tiếp';
 
-      document.getElementById('question-palette').innerHTML = exam.questions.map((_, qIdx) => {
+      document.getElementById('question-palette').innerHTML = exam.questions.map((qItem, qIdx) => {
         const isCurrent = qIdx === idx;
-        const isAnswered = state.answers[qIdx] !== undefined;
+        const isAnswered = isQuestionAnswered(qItem, state.answers[qIdx]);
         const flagged = !!state.flags[qIdx];
         let cls = 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100';
         if (isCurrent) cls = 'bg-slate-950 border-slate-950 text-white ring-2 ring-slate-300';
@@ -4255,10 +4504,13 @@ function doPost(e) {
 
       const total = exam.questions.length;
       let correct = 0;
+      let earnedPoints = 0;
       exam.questions.forEach((q, idx) => {
-        if (state.answers[idx] === q.answer) correct += 1;
+        const g = gradeQuestion(q, state.answers[idx]);
+        earnedPoints += g.ratio;
+        if (g.isFullCorrect) correct += 1;
       });
-      const score = Number(((correct / total) * 10).toFixed(1));
+      const score = Number(((earnedPoints / total) * 10).toFixed(1));
       const elapsed = state.totalSeconds - state.secondsLeft;
       const nowStr = new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
 
@@ -4375,9 +4627,10 @@ function doPost(e) {
           : 'rev-filter-btn px-3 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-950';
       });
 
-      const items = exam.questions.map((q, idx) => ({
-        q, idx, userAns: state.answers[idx], isCorrect: state.answers[idx] === q.answer
-      })).filter(item => {
+      const items = exam.questions.map((q, idx) => {
+        const g = gradeQuestion(q, state.answers[idx]);
+        return { q, idx, userAns: state.answers[idx], isCorrect: g.isFullCorrect, gradeInfo: g };
+      }).filter(item => {
         if (state.reviewFilter === 'correct') return item.isCorrect;
         if (state.reviewFilter === 'wrong') return !item.isCorrect;
         return true;
@@ -4389,7 +4642,39 @@ function doPost(e) {
         return;
       }
 
-      wrap.innerHTML = items.map(({ q, idx, userAns, isCorrect }) => {
+      wrap.innerHTML = items.map(({ q, idx, userAns, isCorrect, gradeInfo }) => {
+        if (q.type === 'matching' && Array.isArray(q.pairs)) {
+          const map = (userAns && typeof userAns === 'object') ? userAns : {};
+          const rightItems = q.rightItems || q.pairs.map((p, i) => ({ origIdx: i, text: p.right }));
+          const badgeCls = isCorrect
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : (gradeInfo.correctPairs > 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200');
+          return `
+            <div class="card-luxe rounded-2xl p-5 space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="text-sm sm:text-base font-semibold text-slate-950">
+                  <span class="text-indigo-600 font-bold mr-1">Câu ${idx + 1}.</span> ${escapeHtml(q.q)}
+                </div>
+                <span class="shrink-0 px-2.5 py-0.5 rounded-lg text-xs font-semibold ${badgeCls}">Đúng ${gradeInfo.correctPairs}/${gradeInfo.totalPairs} cặp</span>
+              </div>
+              <div class="space-y-1.5 text-xs sm:text-sm">
+                ${q.pairs.map((p, lIdx) => {
+                  const chosenR = map[lIdx];
+                  const chosenItem = chosenR !== undefined ? rightItems[chosenR] : null;
+                  const pairOk = Boolean(chosenItem && chosenItem.origIdx === lIdx);
+                  return `
+                    <div class="p-2.5 rounded-xl border ${pairOk ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'} space-y-0.5">
+                      <div class="font-semibold text-slate-900">${lIdx + 1}. ${escapeHtml(p.left)}</div>
+                      <div class="${pairOk ? 'text-emerald-700' : 'text-rose-700'}">Em nối: <strong>${chosenItem ? escapeHtml(chosenItem.text) : 'Chưa nối'}</strong></div>
+                      ${!pairOk ? `<div class="text-emerald-700">Đáp án đúng: <strong>${escapeHtml(p.right)}</strong></div>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              ${q.explain ? `<div class="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl p-3"><strong>Giải thích:</strong> ${escapeHtml(q.explain)}</div>` : ''}
+            </div>
+          `;
+        }
         const userText = userAns !== undefined ? `${letters[userAns]}. ${q.options[userAns]}` : 'Chưa chọn đáp án';
         const correctText = `${letters[q.answer]}. ${q.options[q.answer]}`;
         return `
@@ -4437,7 +4722,7 @@ function doPost(e) {
 
     function promptSubmitExam() {
       const total = state.activeExam.questions.length;
-      const unanswered = total - Object.keys(state.answers).length;
+      const unanswered = total - state.activeExam.questions.filter((q, i) => isQuestionAnswered(q, state.answers[i])).length;
       const msg = unanswered > 0
         ? `Còn ${unanswered} câu hỏi chưa được trả lời. Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`
         : `Bạn đã trả lời đủ ${total}/${total} câu hỏi. Xác nhận nộp bài để xem kết quả?`;
@@ -4890,16 +5175,54 @@ function doPost(e) {
       const closeQModal = () => qModal.classList.add('hidden');
       document.getElementById('btn-close-q-modal').addEventListener('click', closeQModal);
       document.getElementById('btn-cancel-q-modal').addEventListener('click', closeQModal);
+      document.querySelectorAll('.q-mode-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          setQuestionModalMode(tab.getAttribute('data-q-mode'));
+        });
+      });
+      document.getElementById('btn-add-match-pair').addEventListener('click', () => {
+        const current = readMatchingPairInputs();
+        if (current.length >= 6) {
+          showToast('Mỗi câu nối hỗ trợ tối đa 6 cặp.');
+          return;
+        }
+        current.push({ left: '', right: '' });
+        renderMatchingPairInputs(current);
+      });
+      document.getElementById('q-matching-pairs-wrap').addEventListener('click', (e) => {
+        const rmBtn = e.target.closest('.btn-remove-pair');
+        if (!rmBtn) return;
+        const current = readMatchingPairInputs();
+        if (current.length <= 2) return;
+        current.splice(Number(rmBtn.getAttribute('data-remove-pair')), 1);
+        renderMatchingPairInputs(current);
+      });
+
       document.getElementById('form-question').addEventListener('submit', (e) => {
         e.preventDefault();
         const qText = document.getElementById('q-input-text').value.trim();
-        const options = [0, 1, 2, 3].map(i => document.getElementById(`q-opt-${i}`).value.trim());
-        const checked = document.querySelector('input[name="q-correct"]:checked');
-        const answer = checked ? Number(checked.value) : 0;
         const explain = document.getElementById('q-input-explain').value.trim();
-        if (!qText || options.some(o => !o)) return;
+        if (!qText) return;
 
-        const qObj = { q: qText, options, answer, explain };
+        let qObj = null;
+        if (currentQuestionModalMode === 'matching') {
+          const pairs = readMatchingPairInputs().filter(p => p.left && p.right);
+          if (pairs.length < 2) {
+            showToast('Bài tập nối cần ít nhất 2 cặp đầy đủ cả Cột A và Cột B.');
+            return;
+          }
+          qObj = { type: 'matching', q: qText, pairs, explain };
+        } else {
+          const options = [0, 1, 2, 3].map(i => document.getElementById(`q-opt-${i}`).value.trim());
+          const checked = document.querySelector('input[name="q-correct"]:checked');
+          const answer = checked ? Number(checked.value) : 0;
+          if (options.some(o => !o)) {
+            showToast('Vui lòng nhập đầy đủ 4 đáp án A, B, C, D.');
+            return;
+          }
+          qObj = { type: 'mcq', q: qText, options, answer, explain };
+        }
+
         if (state.editingQuestionIdx !== null) state.draftQuestions[state.editingQuestionIdx] = qObj;
         else state.draftQuestions.push(qObj);
         renderEditorQuestions();
@@ -5058,10 +5381,67 @@ function doPost(e) {
         renderQuestion();
       });
       document.getElementById('options-container').addEventListener('click', (e) => {
+        if (e.target.closest('#btn-reset-matching')) {
+          delete state.answers[state.currentIndex];
+          state.matchingPending = null;
+          renderQuestion();
+          return;
+        }
+        const leftBtn = e.target.closest('.match-left-btn');
+        const rightBtn = e.target.closest('.match-right-btn');
+        if (leftBtn || rightBtn) {
+          const qIdx = state.currentIndex;
+          const side = leftBtn ? 'left' : 'right';
+          const itemIdx = Number((leftBtn || rightBtn).getAttribute(leftBtn ? 'data-match-left' : 'data-match-right'));
+          const curMap = (state.answers[qIdx] && typeof state.answers[qIdx] === 'object') ? { ...state.answers[qIdx] } : {};
+          const pending = state.matchingPending && state.matchingPending.qIdx === qIdx ? state.matchingPending : null;
+
+          if (!pending) {
+            if (side === 'left' && curMap[itemIdx] !== undefined) {
+              delete curMap[itemIdx];
+              if (Object.keys(curMap).length) state.answers[qIdx] = curMap;
+              else delete state.answers[qIdx];
+              renderQuestion();
+              return;
+            }
+            if (side === 'right') {
+              const existingLeft = Object.keys(curMap).find(k => curMap[k] === itemIdx);
+              if (existingLeft !== undefined) {
+                delete curMap[existingLeft];
+                if (Object.keys(curMap).length) state.answers[qIdx] = curMap;
+                else delete state.answers[qIdx];
+                renderQuestion();
+                return;
+              }
+            }
+            state.matchingPending = { qIdx, side, index: itemIdx };
+            renderQuestion();
+            return;
+          }
+
+          if (pending.side === side) {
+            state.matchingPending = pending.index === itemIdx ? null : { qIdx, side, index: itemIdx };
+            renderQuestion();
+            return;
+          }
+
+          const lIdx = side === 'left' ? itemIdx : pending.index;
+          const rIdx = side === 'right' ? itemIdx : pending.index;
+          Object.keys(curMap).forEach(k => { if (curMap[k] === rIdx) delete curMap[k]; });
+          curMap[lIdx] = rIdx;
+          state.answers[qIdx] = curMap;
+          state.matchingPending = null;
+          renderQuestion();
+          return;
+        }
+
         const btn = e.target.closest('.option-btn');
         if (!btn) return;
         state.answers[state.currentIndex] = Number(btn.getAttribute('data-option'));
         renderQuestion();
+      });
+      window.addEventListener('resize', () => {
+        if (state.view === 'exam') drawMatchingLines();
       });
       document.getElementById('question-palette').addEventListener('click', (e) => {
         const btn = e.target.closest('.jump-btn');
